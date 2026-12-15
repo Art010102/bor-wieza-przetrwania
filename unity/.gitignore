@@ -20,7 +20,9 @@ MemoryCaptures/
 .DS_Store
 Thumbs.db
 
-# Keep model slots documented but do not commit downloaded GLB files here;
-# they are distributed with the build, not the source repository.
+# The 9 CC BY models are committed as glTF folder sets under
+# Assets/Models/<slot>/ (and Assets/StreamingAssets/Models/<slot>/).
+# Only stray single-file .glb exports dropped next to the folders are
+# ignored; the slot folders themselves are part of the repository.
 Assets/Models/*.glb
 !Assets/Models/README.md

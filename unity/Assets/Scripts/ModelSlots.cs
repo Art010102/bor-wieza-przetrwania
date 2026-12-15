@@ -14,13 +14,17 @@ using GLTFast;
 /// slot is empty the procedural fallback model is used instead, so the
 /// game runs identically with zero, some, or all files present.
 ///
-/// Where files are looked for, in order:
-///   1. <project>/Assets/Models/<file>      (Application.dataPath/Models)
-///   2. <build>/StreamingAssets/Models/<file>
-/// The user downloads the models under his own Sketchfab account (the
-/// API refuses anonymous downloads), sends the .glb files, and they are
-/// dropped into Assets/Models with exactly the slot file names - no
-/// code changes needed.
+/// Each slot exists in one of two on-disk forms:
+///   A. A glTF folder set (the form the 9 models ship in):
+///      <slot>/scene.gltf + <slot>/scene.bin + <slot>/textures/*
+///      where <slot> is the slot file name without the ".glb" suffix.
+///   B. A single binary .glb file with the slot file name (fallback,
+///      kept for hand-made exports).
+/// Both forms are looked for, in order:
+///   1. <project>/Assets/Models/...          (Application.dataPath/Models)
+///   2. <build>/StreamingAssets/Models/...
+/// The public API is keyed by the slot file names below and is used
+/// unchanged by IslandGenerator, BuildingSystem and PlayerController.
 /// </summary>
 public static class ModelSlots
 {
@@ -45,8 +49,26 @@ public static class ModelSlots
 
     public static bool PreloadDone { get; private set; }
 
+    /// <summary>Slot folder name for a slot file name: "hero-viking.glb" -> "hero-viking".</summary>
+    public static string SlotFolder(string fileName)
+    {
+        return fileName.EndsWith(".glb")
+            ? fileName.Substring(0, fileName.Length - ".glb".Length)
+            : fileName;
+    }
+
+    /// <summary>
+    /// Resolves a slot to a loadable path: the folder set's scene.gltf
+    /// when present, otherwise the single .glb file. Null when the slot
+    /// is empty in both forms.
+    /// </summary>
     public static string FindFile(string fileName)
     {
+        string folder = SlotFolder(fileName);
+        string folderInAssets = Path.Combine(Application.dataPath, "Models", folder, "scene.gltf");
+        if (File.Exists(folderInAssets)) return folderInAssets;
+        string folderInStreaming = Path.Combine(Application.streamingAssetsPath, "Models", folder, "scene.gltf");
+        if (File.Exists(folderInStreaming)) return folderInStreaming;
         string inAssets = Path.Combine(Application.dataPath, "Models", fileName);
         if (File.Exists(inAssets)) return inAssets;
         string inStreaming = Path.Combine(Application.streamingAssetsPath, "Models", fileName);
@@ -82,21 +104,30 @@ public static class ModelSlots
             yield return LoadOne(fileName, path);
         }
         PreloadDone = true;
-        Debug.Log("ModelSlots: " + Loaded.Count + " GLB models loaded, " + FilledCount() + " slots filled on disk.");
+        Debug.Log("ModelSlots: " + Loaded.Count + " glTF models loaded, " + FilledCount() + " slots filled on disk.");
     }
 
     private static IEnumerator LoadOne(string fileName, string path)
     {
-        byte[] bytes;
-        try { bytes = File.ReadAllBytes(path); }
-        catch (System.Exception e)
-        {
-            Debug.LogWarning("ModelSlots: cannot read " + path + ": " + e.Message);
-            yield break;
-        }
-
         var import = new GltfImport();
-        Task<bool> loadTask = import.LoadGltfBinary(bytes);
+        Task<bool> loadTask;
+        if (path.EndsWith(".gltf"))
+        {
+            // Folder set: load from the file path so glTFast resolves
+            // the external scene.bin and textures/ relative to it.
+            loadTask = import.Load(path);
+        }
+        else
+        {
+            byte[] bytes;
+            try { bytes = File.ReadAllBytes(path); }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("ModelSlots: cannot read " + path + ": " + e.Message);
+                yield break;
+            }
+            loadTask = import.LoadGltfBinary(bytes);
+        }
         while (!loadTask.IsCompleted) yield return null;
         if (loadTask.IsFaulted || !loadTask.Result)
         {
