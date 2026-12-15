@@ -118,6 +118,7 @@ public class GameManager : MonoBehaviour
     {
         if (Berry <= 0 || Player == null) return false;
         Berry--;
+        AudioManager.Play("eat");
         Player.AddHunger(30f);
         OnResourcesChanged?.Invoke();
         return true;
@@ -127,6 +128,7 @@ public class GameManager : MonoBehaviour
     {
         if (CookedMeat <= 0 || Player == null) return false;
         CookedMeat--;
+        AudioManager.Play("eat");
         Player.Heal(5);
         Player.AddHunger(20f);
         OnResourcesChanged?.Invoke();
@@ -138,6 +140,7 @@ public class GameManager : MonoBehaviour
     {
         if (CookedFish <= 0 || Player == null) return false;
         CookedFish--;
+        AudioManager.Play("eat");
         Player.AddHunger(50f);
         OnResourcesChanged?.Invoke();
         return true;
@@ -187,6 +190,7 @@ public class GameManager : MonoBehaviour
         GetCraftCost("boat", out int wood, out int fiber);
         if (!Spend(wood, fiber)) return false;
         if (Boat != null) Boat.SetHasBoat(true, Player != null ? Player.transform.position : Vector3.zero);
+        AudioManager.Play("craft");
         if (Progression != null) Progression.AddXp(XpSource.Craft);
         OnResourcesChanged?.Invoke();
         return true;
@@ -198,6 +202,7 @@ public class GameManager : MonoBehaviour
         GetCraftCost("rod", out int wood, out int fiber);
         if (!Spend(wood, fiber)) return false;
         HasRod = true;
+        AudioManager.Play("craft");
         if (Progression != null) Progression.AddXp(XpSource.Craft);
         OnResourcesChanged?.Invoke();
         return true;
@@ -209,6 +214,7 @@ public class GameManager : MonoBehaviour
         GetCraftCost("goldenrod", out int wood, out int fiber);
         if (!Spend(wood, fiber)) return false;
         HasGoldenRod = true;
+        AudioManager.Play("craft");
         if (Progression != null) Progression.AddXp(XpSource.Craft);
         OnResourcesChanged?.Invoke();
         return true;

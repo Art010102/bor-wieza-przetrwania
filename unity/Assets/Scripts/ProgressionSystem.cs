@@ -71,6 +71,7 @@ public class ProgressionSystem : MonoBehaviour
         if (after > before)
         {
             Debug.Log("Level up: " + after);
+            AudioManager.Play("levelup");
             OnLevelUp?.Invoke(after);
         }
     }

@@ -59,6 +59,48 @@ public static class ModelSlots
     private static readonly Dictionary<string, GameObject> Loaded = new Dictionary<string, GameObject>();
     private static GameObject _holder;
 
+    /// <summary>
+    /// Per-slot size normalization. The downloaded models keep their
+    /// authors' original units (measured from the shipped scene.gltf
+    /// files: the DJMaesen tree scene spans ~1560 units, the palisade
+    /// segment is 0.65 units tall, the viking house is 42x32 units),
+    /// while the game grid is 1 cell = 1 unit with procedural trees
+    /// 4-6 units tall and the hero ~1.8 units. Every GLB instance is
+    /// therefore rescaled at spawn time: uniformly, so its height
+    /// matches Height; when MaxFootprint > 0 the scale is additionally
+    /// capped so the footprint (max of width/depth) does not exceed
+    /// it (rocks, house, catapult, fire pit). The instance is also
+    /// shifted so its base (min Y) sits exactly on the spawn point
+    /// and its footprint is centered on it (the fire pit's geometry
+    /// sits ~8-15 units away from its own origin). Procedural
+    /// fallbacks never pass through here and keep their authored
+    /// scale.
+    /// </summary>
+    private struct SlotScale
+    {
+        public float Height;
+        public float MaxFootprint;
+        public SlotScale(float height, float maxFootprint)
+        {
+            Height = height;
+            MaxFootprint = maxFootprint;
+        }
+    }
+
+    private static readonly Dictionary<string, SlotScale> ScaleTargets =
+        new Dictionary<string, SlotScale>
+        {
+            { TreeSceneFile,  new SlotScale(5.5f, 0f) },
+            { TreesFile,      new SlotScale(5.5f, 0f) },
+            { StoneFile,      new SlotScale(1.2f, 1.5f) },
+            { HeroFile,       new SlotScale(1.85f, 0f) },
+            { PalisadeFile,   new SlotScale(2.6f, 0f) },
+            { VikingHouseFile, new SlotScale(5f, 7f) },
+            { WatchtowerFile, new SlotScale(7f, 0f) },
+            { CatapultFile,   new SlotScale(2.2f, 3f) },
+            { FirePitFile,    new SlotScale(0.7f, 1.6f) },
+        };
+
     public static bool PreloadDone { get; private set; }
 
     /// <summary>Slot folder name for a slot file name: "hero-viking.glb" -> "hero-viking".</summary>
@@ -242,7 +284,92 @@ public static class ModelSlots
         if (!Loaded.TryGetValue(fileName, out GameObject src)) return null;
         GameObject clone = Object.Instantiate(src, parent);
         clone.SetActive(true);
+        NormalizeInstance(clone, fileName);
         return clone;
+    }
+
+    /// <summary>
+    /// Rescales a freshly spawned GLB instance to the slot's target
+    /// size (see ScaleTargets) and grounds it: after this call the
+    /// model's base sits at the instance origin's Y and its footprint
+    /// is centered on the origin in XZ. The scale is applied to the
+    /// instance root, the grounding shift to its children, because
+    /// callers (PlayerController, IslandGenerator) reset the spawned
+    /// root's localPosition after Spawn returns; child offsets and
+    /// root scale survive that. Bounds are measured on the live
+    /// instance's renderers, so the result is correct whatever units
+    /// or origin the author used. No-op for slots without a target
+    /// entry or instances without renderers.
+    /// </summary>
+    private static void NormalizeInstance(GameObject clone, string fileName)
+    {
+        // The downloaded hero model is authored lying down: its
+        // height runs along +Z (measured 2.31) with body depth on Y
+        // (0.53) and the T-pose arm span on X (1.77). Rotate the
+        // children -90 degrees about X so +Z becomes +Y and the
+        // character stands, before bounds are measured below. The
+        // rotation is applied to the children for the same reason
+        // as the grounding shift: callers reset the root transform.
+        if (fileName == HeroFile)
+        {
+            Quaternion stand = Quaternion.Euler(-90f, 0f, 0f);
+            Transform heroRoot = clone.transform;
+            for (int i = 0; i < heroRoot.childCount; i++)
+            {
+                Transform ch = heroRoot.GetChild(i);
+                ch.localPosition = stand * ch.localPosition;
+                ch.localRotation = stand * ch.localRotation;
+            }
+        }
+        if (!ScaleTargets.TryGetValue(fileName, out SlotScale target)) return;
+        Renderer[] renderers = clone.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return;
+
+        // Combined world bounds of the instance.
+        Bounds world = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) world.Encapsulate(renderers[i].bounds);
+
+        // The same bounds in the instance root's local space, where
+        // the corrective scale and shift are applied.
+        Matrix4x4 toLocal = clone.transform.worldToLocalMatrix;
+        Vector3 lMin = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+        Vector3 lMax = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+        for (int xi = 0; xi < 2; xi++)
+        for (int yi = 0; yi < 2; yi++)
+        for (int zi = 0; zi < 2; zi++)
+        {
+            Vector3 corner = new Vector3(
+                xi == 0 ? world.min.x : world.max.x,
+                yi == 0 ? world.min.y : world.max.y,
+                zi == 0 ? world.min.z : world.max.z);
+            Vector3 p = toLocal.MultiplyPoint3x4(corner);
+            lMin = Vector3.Min(lMin, p);
+            lMax = Vector3.Max(lMax, p);
+        }
+        Vector3 size = lMax - lMin;
+        if (size.y <= 0.0001f) return;
+
+        float factor = target.Height / size.y;
+        if (target.MaxFootprint > 0f)
+        {
+            float footprint = Mathf.Max(size.x, size.z);
+            if (footprint > 0.0001f)
+                factor = Mathf.Min(factor, target.MaxFootprint / footprint);
+        }
+        if (factor <= 0f || float.IsNaN(factor) || float.IsInfinity(factor)) return;
+
+        clone.transform.localScale *= factor;
+
+        // In root-local space the geometry bounds scale by the same
+        // factor; shift the children so min Y lands on 0 and the
+        // footprint center lands on the origin.
+        Vector3 shift = new Vector3(
+            -(lMin.x + lMax.x) * 0.5f * factor,
+            -lMin.y * factor,
+            -(lMin.z + lMax.z) * 0.5f * factor);
+        Transform root = clone.transform;
+        for (int i = 0; i < root.childCount; i++)
+            root.GetChild(i).localPosition += shift;
     }
 
     /// <summary>
@@ -257,6 +384,7 @@ public static class ModelSlots
         Transform child = src.transform.GetChild(Mathf.Abs(childIndex) % src.transform.childCount);
         GameObject clone = Object.Instantiate(child.gameObject, parent);
         clone.SetActive(true);
+        NormalizeInstance(clone, fileName);
         return clone;
     }
 

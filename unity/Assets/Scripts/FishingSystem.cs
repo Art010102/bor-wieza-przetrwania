@@ -117,6 +117,7 @@ public class FishingSystem : MonoBehaviour
         {
             BiteActive = false;
             IsCasting = false;
+            AudioManager.Play("catch");
             gm.AddFish(cooked: false, amount: 1);
             if (gm.Progression != null) gm.Progression.AddXp(XpSource.Fish);
             return true;
@@ -130,8 +131,10 @@ public class FishingSystem : MonoBehaviour
     private IEnumerator CastRoutine()
     {
         IsCasting = true;
+        AudioManager.Play("splash");
         yield return new WaitForSeconds(Random.Range(1.5f, 4f));
         BiteActive = true;
+        AudioManager.Play("splash");
         if (GameManager.Instance != null && GameManager.Instance.Hud != null)
             GameManager.Instance.Hud.ShowBitePrompt(true);
         float window = GameManager.Instance != null && GameManager.Instance.HasGoldenRod

@@ -172,6 +172,7 @@ public class BeastAI : MonoBehaviour
         if (!IsAlive) return;
         _provoked = true;
         Hp -= amount;
+        AudioManager.Play("hit");
         if (Hp > 0) return;
 
         if (killedByPlayer)

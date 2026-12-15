@@ -186,6 +186,7 @@ public class WolfAI : MonoBehaviour
         if (!IsAlive) return;
         _provoked = true;
         Hp -= amount;
+        AudioManager.Play("wolf_hit");
         if (Hp > 0) return;
 
         // Catapult kills leave no meat (web version rule); axe kills drop raw meat and grant Kill XP.

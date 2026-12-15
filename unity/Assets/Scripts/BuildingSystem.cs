@@ -214,6 +214,8 @@ public class BuildingSystem : MonoBehaviour
         if (!GameManager.Instance.Spend(wood, fiber)) return;
 
         PlacePiece(type, cell, GameManager.Instance.Player != null ? GameManager.Instance.Player.transform.eulerAngles.y : 0f, GetDurability(type));
+        AudioManager.Play("build");
+        AudioManager.Play("place");
         if (GameManager.Instance.Progression != null)
             GameManager.Instance.Progression.AddXp(XpSource.Build);
     }

@@ -48,6 +48,10 @@ public static class SceneBuilder
         gm.Fishing = fishing;
         gm.Auth = auth;
 
+        // ---- Sound (clips load from Resources/Audio, no wiring needed) ----
+        GameObject audio = new GameObject("AudioManager");
+        audio.AddComponent<AudioManager>();
+
         // ---- Player ----
         GameObject player = new GameObject("Borys");
         player.transform.position = new Vector3(0f, 0f, 3f);

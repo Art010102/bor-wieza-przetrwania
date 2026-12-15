@@ -54,6 +54,7 @@ public class CatapultTower : MonoBehaviour
 
     private void Fire(WolfAI target)
     {
+        AudioManager.Play("catapult");
         Transform arm = transform.Find("CatapultArm");
         if (arm != null) StartCoroutine(SwingArm(arm));
 

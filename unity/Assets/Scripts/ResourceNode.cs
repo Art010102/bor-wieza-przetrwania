@@ -41,6 +41,7 @@ public class ResourceNode : MonoBehaviour
     {
         if (_depleted) return;
         _hitsTaken++;
+        AudioManager.Play("chop");
         GameManager.Instance.AddResource(Kind, YieldPerHit);
         if (GameManager.Instance.Progression != null)
             GameManager.Instance.Progression.AddXp(XpSource.Chop);

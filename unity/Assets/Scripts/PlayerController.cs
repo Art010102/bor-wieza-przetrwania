@@ -245,6 +245,7 @@ public class PlayerController : MonoBehaviour
     {
         if (IsDead) return;
         Hp = Mathf.Max(0, Hp - amount);
+        AudioManager.Play("hurt");
         if (Hp <= 0) StartCoroutine(Respawn());
     }
 
