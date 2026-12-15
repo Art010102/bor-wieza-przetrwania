@@ -1,0 +1,26 @@
+# Unity generated
+Library/
+Temp/
+Obj/
+Build/
+Builds/
+Logs/
+UserSettings/
+MemoryCaptures/
+
+# IDE
+.vs/
+.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Keep model slots documented but do not commit downloaded GLB files here;
+# they are distributed with the build, not the source repository.
+Assets/Models/*.glb
+!Assets/Models/README.md
