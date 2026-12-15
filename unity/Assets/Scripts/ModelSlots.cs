@@ -1,8 +1,10 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Networking;
 using GLTFast;
 
 /// <summary>
@@ -23,6 +25,16 @@ using GLTFast;
 /// Both forms are looked for, in order:
 ///   1. <project>/Assets/Models/...          (Application.dataPath/Models)
 ///   2. <build>/StreamingAssets/Models/...
+/// Android exception: in an APK, StreamingAssets files are packed
+/// inside the archive, so File.Exists / File.ReadAllBytes cannot see
+/// them. On Android the loader therefore skips the file-system lookup
+/// entirely and loads from Application.streamingAssetsPath as a URL:
+/// glTFast's GltfImport.Load(Uri) fetches scene.gltf through
+/// UnityWebRequest and resolves the relative scene.bin / textures
+/// itself; the single-file .glb form is downloaded as bytes with
+/// UnityWebRequest and fed to LoadGltfBinary. A slot that fails to
+/// load over the URL counts as empty, exactly like a missing file on
+/// desktop, so the procedural fallbacks apply unchanged.
 /// The public API is keyed by the slot file names below and is used
 /// unchanged by IslandGenerator, BuildingSystem and PlayerController.
 /// </summary>
@@ -78,6 +90,28 @@ public static class ModelSlots
 
     public static bool IsFilled(string fileName) => FindFile(fileName) != null;
 
+    /// <summary>
+    /// True when slot files can only be reached as URLs: on Android
+    /// StreamingAssets live inside the APK and the file system APIs
+    /// used by FindFile cannot see them. (Editor/desktop always use
+    /// plain file paths, including in the Android-target editor.)
+    /// </summary>
+    private static bool UseStreamingUrls =>
+        Application.platform == RuntimePlatform.Android;
+
+    /// <summary>
+    /// URLs of a slot inside StreamingAssets. On Android
+    /// Application.streamingAssetsPath is already a URL
+    /// ("jar:file:///...apk!/assets"); the segments are joined with
+    /// "/" so the result stays a valid absolute URI that glTFast can
+    /// resolve the folder set's relative resources against.
+    /// </summary>
+    private static string StreamingFolderUrl(string fileName) =>
+        Application.streamingAssetsPath + "/Models/" + SlotFolder(fileName) + "/scene.gltf";
+
+    private static string StreamingFileUrl(string fileName) =>
+        Application.streamingAssetsPath + "/Models/" + fileName;
+
     public static int FilledCount()
     {
         int n = 0;
@@ -99,12 +133,23 @@ public static class ModelSlots
         }
         foreach (string fileName in SlotFiles)
         {
+            if (UseStreamingUrls)
+            {
+                // No existence check is possible inside the APK;
+                // a failed load simply leaves the slot empty.
+                yield return LoadOneFromStreaming(fileName);
+                continue;
+            }
             string path = FindFile(fileName);
             if (path == null) continue;
             yield return LoadOne(fileName, path);
         }
         PreloadDone = true;
-        Debug.Log("ModelSlots: " + Loaded.Count + " glTF models loaded, " + FilledCount() + " slots filled on disk.");
+        // FilledCount() counts files on disk; inside an APK there is
+        // no disk view, so on Android only the loaded count is real.
+        Debug.Log(UseStreamingUrls
+            ? "ModelSlots: " + Loaded.Count + " glTF models loaded from StreamingAssets URLs."
+            : "ModelSlots: " + Loaded.Count + " glTF models loaded, " + FilledCount() + " slots filled on disk.");
     }
 
     private static IEnumerator LoadOne(string fileName, string path)
@@ -135,6 +180,49 @@ public static class ModelSlots
             yield break;
         }
 
+        yield return InstantiateLoaded(import, fileName);
+    }
+
+    /// <summary>
+    /// Android path: the slot lives inside the APK's StreamingAssets,
+    /// reachable only as a URL. Tries the folder set first by handing
+    /// glTFast the scene.gltf URI (its default download provider
+    /// fetches it and all relative resources, scene.bin and
+    /// textures/, through UnityWebRequest), then the single .glb
+    /// form as downloaded bytes. Any failure leaves the slot empty,
+    /// which is a supported state (procedural fallback), so a missing
+    /// slot is not logged as an error.
+    /// </summary>
+    private static IEnumerator LoadOneFromStreaming(string fileName)
+    {
+        var import = new GltfImport();
+        Task<bool> loadTask = import.Load(new Uri(StreamingFolderUrl(fileName)));
+        while (!loadTask.IsCompleted) yield return null;
+        if (!loadTask.IsFaulted && loadTask.Result)
+        {
+            yield return InstantiateLoaded(import, fileName);
+            yield break;
+        }
+
+        using (UnityWebRequest req = UnityWebRequest.Get(StreamingFileUrl(fileName)))
+        {
+            yield return req.SendWebRequest();
+            if (req.result != UnityWebRequest.Result.Success) yield break;
+            var binImport = new GltfImport();
+            Task<bool> binTask = binImport.LoadGltfBinary(req.downloadHandler.data);
+            while (!binTask.IsCompleted) yield return null;
+            if (binTask.IsFaulted || !binTask.Result)
+            {
+                Debug.LogWarning("ModelSlots: glTF load failed for " + fileName);
+                yield break;
+            }
+            yield return InstantiateLoaded(binImport, fileName);
+        }
+    }
+
+    /// <summary>Instantiates a successfully loaded import into the holder and registers it.</summary>
+    private static IEnumerator InstantiateLoaded(GltfImport import, string fileName)
+    {
         GameObject root = new GameObject(fileName);
         root.transform.SetParent(_holder.transform, false);
         Task<bool> instTask = import.InstantiateMainSceneAsync(root.transform);

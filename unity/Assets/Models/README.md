@@ -11,11 +11,15 @@ Assets/Models/<slot>/license.txt
 ```
 
 The same folders are copied to `Assets/StreamingAssets/Models/<slot>/`
-so they survive into device builds as loose files. `ModelSlots`
-looks in `Application.dataPath/Models` first (editor / desktop) and in
-`StreamingAssets/Models` second, and loads `<slot>/scene.gltf` with
-glTFast (`com.unity.cloud.gltfast`, declared in
-`Packages/manifest.json`). A single binary `<slot>.glb` file placed
+so they survive into device builds. On editor / desktop `ModelSlots`
+looks in `Application.dataPath/Models` first and in
+`StreamingAssets/Models` second, and loads `<slot>/scene.gltf` from a
+file path with glTFast (`com.unity.cloud.gltfast`, declared in
+`Packages/manifest.json`). On Android the StreamingAssets copies are
+packed inside the APK, where file paths cannot reach them, so
+`ModelSlots` loads them from `Application.streamingAssetsPath` as
+URLs instead: glTFast fetches `scene.gltf` via UnityWebRequest and
+resolves the relative `scene.bin` / `textures/` itself. A single binary `<slot>.glb` file placed
 next to the folders is still accepted as a fallback form, and if a
 slot were ever emptied the game falls back to its procedural models
 (`TreeFactory`, `PlayerController`, `BuildingSystem`), so the game
@@ -54,6 +58,11 @@ licenses: they cannot be used in a commercial Google Play release.
 
 ## Notes
 
+- Android: never resolve StreamingAssets model files with
+  `File.Exists` / `File.ReadAllBytes`; inside an APK those APIs see
+  nothing and every slot would silently fall back to procedural
+  models. The Android branch of `ModelSlots.PreloadAll` goes through
+  UnityWebRequest / glTFast URL loading for this reason.
 - The rigged hero model is swapped in as a static visual: the project
   ships no Animator controller for it, so its own walk/row animations
   are not driven yet. Movement and turning work through the player
