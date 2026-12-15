@@ -30,9 +30,15 @@ public class PlayerController : MonoBehaviour
     private float _axeTimer;
     private bool _swinging;
     private Transform _axePivot;
+    private GameObject _visualRoot;
+    private GameObject _legL;
+    private GameObject _legR;
     private IslandGenerator _island;
 
     public bool IsDead => Hp <= 0;
+
+    /// <summary>Disabled while sailing (BoatSystem drives the transform) .</summary>
+    public bool ControlEnabled { get; set; } = true;
 
     private void Awake()
     {
@@ -56,6 +62,7 @@ public class PlayerController : MonoBehaviour
     {
         GameObject root = new GameObject("BorysVisual");
         root.transform.SetParent(transform, false);
+        _visualRoot = root;
 
         Color trousers = new Color(0.30f, 0.24f, 0.18f);
         Color boots = new Color(0.20f, 0.14f, 0.09f);
@@ -64,8 +71,8 @@ public class PlayerController : MonoBehaviour
         Color skin = new Color(0.87f, 0.66f, 0.50f);
         Color leather = new Color(0.42f, 0.28f, 0.15f);
 
-        MatUtil.Part(root, PrimitiveType.Capsule, new Vector3(-0.16f, 0.45f, 0f), new Vector3(0.20f, 0.42f, 0.20f), trousers, "LegL");
-        MatUtil.Part(root, PrimitiveType.Capsule, new Vector3(0.16f, 0.45f, 0f), new Vector3(0.20f, 0.42f, 0.20f), trousers, "LegR");
+        _legL = MatUtil.Part(root, PrimitiveType.Capsule, new Vector3(-0.16f, 0.45f, 0f), new Vector3(0.20f, 0.42f, 0.20f), trousers, "LegL");
+        _legR = MatUtil.Part(root, PrimitiveType.Capsule, new Vector3(0.16f, 0.45f, 0f), new Vector3(0.20f, 0.42f, 0.20f), trousers, "LegR");
         MatUtil.Part(root, PrimitiveType.Cube, new Vector3(-0.16f, 0.06f, 0.05f), new Vector3(0.22f, 0.12f, 0.34f), boots, "BootL");
         MatUtil.Part(root, PrimitiveType.Cube, new Vector3(0.16f, 0.06f, 0.05f), new Vector3(0.22f, 0.12f, 0.34f), boots, "BootR");
         MatUtil.Part(root, PrimitiveType.Capsule, new Vector3(0f, 1.12f, 0f), new Vector3(0.52f, 0.55f, 0.36f), tunic, "Tunic");
@@ -92,9 +99,41 @@ public class PlayerController : MonoBehaviour
         armR.transform.localPosition = new Vector3(0.36f, 1.02f, 0.06f);
     }
 
+    /// <summary>
+    /// Seated pose for the boat: legs bent forward. Used by BoatSystem
+    /// while sailing; the procedural legs rotate, a GLB hero simply
+    /// rides (its own pose comes from the model).
+    /// </summary>
+    public void SetSeated(bool seated)
+    {
+        Quaternion rot = seated ? Quaternion.Euler(-80f, 0f, 0f) : Quaternion.identity;
+        if (_legL != null) _legL.transform.localRotation = rot;
+        if (_legR != null) _legR.transform.localRotation = rot;
+    }
+
+    /// <summary>
+    /// Replaces the procedural body with the downloaded hero GLB when
+    /// the slot is filled. Called by GameManager after ModelSlots
+    /// preload. The rigged model's own animations are not driven (no
+    /// Animator controller ships with the project); movement, turning
+    /// and the boat ride work through the player root transform.
+    /// </summary>
+    public void TryApplyExternalHero()
+    {
+        if (!ModelSlots.Has(ModelSlots.HeroFile)) return;
+        GameObject glb = ModelSlots.Spawn(ModelSlots.HeroFile, transform);
+        if (glb == null) return;
+        glb.name = "HeroModel";
+        glb.transform.localPosition = Vector3.zero;
+        glb.transform.localRotation = Quaternion.identity;
+        if (_visualRoot != null) _visualRoot.SetActive(false);
+    }
+
     private void Update()
     {
         if (GameManager.Instance != null && GameManager.Instance.IsPaused) return;
+        if (GameManager.Instance != null && !GameManager.Instance.GameStarted) return;
+        if (!ControlEnabled) return; // sailing: BoatSystem drives us
         if (IsDead) return;
 
         Vector2 input = ReadInput();
@@ -134,7 +173,11 @@ public class PlayerController : MonoBehaviour
 
         Vector3 next = transform.position + dir * MoveSpeed * Time.deltaTime;
         next.y = 0f;
-        if (_island != null && !_island.IsLand(next, -2.5f)) return; // do not walk into deep water
+        // Do not walk into deep water; neighbour islands count as land too.
+        bool onLand = _island != null && _island.IsLand(next, -2.5f);
+        if (!onLand && GameManager.Instance != null && GameManager.Instance.Neighbors != null)
+            onLand = GameManager.Instance.Neighbors.IsLandAt(next, -2.5f);
+        if (!onLand) return;
         transform.position = next;
 
         Quaternion target = Quaternion.LookRotation(dir, Vector3.up);
@@ -173,7 +216,9 @@ public class PlayerController : MonoBehaviour
             ResourceNode node = h.GetComponentInParent<ResourceNode>();
             if (node != null && !node.IsDepleted) { node.Hit(); hitSomething = true; continue; }
             WolfAI wolf = h.GetComponentInParent<WolfAI>();
-            if (wolf != null && wolf.IsAlive) { wolf.TakeDamage(1, killedByPlayerAxe: true); hitSomething = true; }
+            if (wolf != null && wolf.IsAlive) { wolf.TakeDamage(1, killedByPlayerAxe: true); hitSomething = true; continue; }
+            BeastAI beast = h.GetComponentInParent<BeastAI>();
+            if (beast != null && beast.IsAlive) { beast.TakeDamage(1, killedByPlayer: true); hitSomething = true; }
         }
         _ = hitSomething;
     }

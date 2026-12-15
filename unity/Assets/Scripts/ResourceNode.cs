@@ -42,6 +42,8 @@ public class ResourceNode : MonoBehaviour
         if (_depleted) return;
         _hitsTaken++;
         GameManager.Instance.AddResource(Kind, YieldPerHit);
+        if (GameManager.Instance.Progression != null)
+            GameManager.Instance.Progression.AddXp(XpSource.Chop);
         transform.localScale = _fullScale * Mathf.Lerp(1f, 0.82f, (float)_hitsTaken / HitsToHarvest);
         if (_hitsTaken >= HitsToHarvest) StartCoroutine(DepleteAndRespawn());
     }

@@ -13,6 +13,8 @@ public class CatapultTower : MonoBehaviour
     public int Damage = 5;
     public float ArcHeight = 5f;
     public float ProjectileFlightTime = 0.48f;
+    /// <summary>Shots per volley: 1 normally, 2 for the keep (level 9, double shots).</summary>
+    public int VolleyCount = 1;
 
     private float _timer;
 
@@ -22,19 +24,28 @@ public class CatapultTower : MonoBehaviour
         _timer -= Time.deltaTime;
         if (_timer > 0f) return;
 
-        WolfAI target = FindTarget();
-        if (target == null) { _timer = 0.25f; return; }
+        WolfAI first = FindTarget(null);
+        if (first == null) { _timer = 0.25f; return; }
         _timer = FireInterval;
-        Fire(target);
+        var fired = new System.Collections.Generic.List<WolfAI> { first };
+        Fire(first);
+        for (int v = 1; v < VolleyCount; v++)
+        {
+            WolfAI extra = FindTarget(fired);
+            if (extra == null) break;
+            fired.Add(extra);
+            Fire(extra);
+        }
     }
 
-    private WolfAI FindTarget()
+    private WolfAI FindTarget(System.Collections.Generic.List<WolfAI> exclude)
     {
         WolfAI best = null;
         float bestDist = Range;
         foreach (WolfAI wolf in FindObjectsOfType<WolfAI>())
         {
             if (!wolf.IsAlive) continue;
+            if (exclude != null && exclude.Contains(wolf)) continue;
             float d = Vector3.Distance(transform.position, wolf.transform.position);
             if (d < bestDist) { bestDist = d; best = wolf; }
         }

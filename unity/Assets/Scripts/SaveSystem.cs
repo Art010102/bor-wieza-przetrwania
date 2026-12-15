@@ -12,6 +12,13 @@ public class SaveData
     public int fiber;
     public int rawMeat;
     public int cookedMeat;
+    public int rawFish;
+    public int cookedFish;
+    public int xp;
+    public bool hasBoat;
+    public bool hasRod;
+    public bool hasGoldenRod;
+    public int language;
     public float playerX;
     public float playerZ;
     public int hp;
@@ -66,6 +73,33 @@ public static class SaveSystem
         catch (Exception e)
         {
             Debug.LogWarning("Load failed: " + e.Message);
+            return false;
+        }
+    }
+
+    /// <summary>Raw save JSON for cloud sync (GoogleAuth), or null when there is no save.</summary>
+    public static string ReadSaveJson()
+    {
+        try { return File.Exists(SavePath) ? File.ReadAllText(SavePath) : null; }
+        catch (Exception e)
+        {
+            Debug.LogWarning("Read save failed: " + e.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Writes a world JSON received from the cloud as the local save (newer wins).</summary>
+    public static bool WriteSaveJson(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return false;
+        try
+        {
+            File.WriteAllText(SavePath, json);
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("Write save failed: " + e.Message);
             return false;
         }
     }

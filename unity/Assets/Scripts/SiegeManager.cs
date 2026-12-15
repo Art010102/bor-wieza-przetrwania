@@ -67,10 +67,13 @@ public class SiegeManager : MonoBehaviour
         if (size <= 0) return;
 
         IslandGenerator island = GameManager.Instance.Island;
+        // Alpha wolf joins from player level 3 (web version), or from wave 3 as a fallback.
+        bool alphaUnlocked = (GameManager.Instance.Progression != null && GameManager.Instance.Progression.Level >= 3)
+            || _waveNumber >= 3;
         for (int i = 0; i < size; i++)
         {
             Vector3 pos = EdgeSpawnPoint(island, i);
-            bool alpha = _waveNumber >= 3 && i == 0;
+            bool alpha = alphaUnlocked && i == 0;
             WolfAI wolf = WolfAI.CreateWolf(pos, siege: true, alpha: alpha);
             _alive.Add(wolf);
         }

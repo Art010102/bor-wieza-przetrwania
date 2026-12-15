@@ -1,9 +1,15 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Central game state: resources, references to the main systems, pause,
-/// save/load hooks. One instance, created by the SceneBuilder scene.
+/// Central game state: resources (wood, berry, fiber, meat, fish),
+/// crafting state (boat, rods), references to the main systems, pause,
+/// save/load hooks. Startup is a coroutine: GLB model slots are
+/// preloaded first, then the island is built (so trees and rocks can
+/// use the real models), the hero model is swapped in if its slot is
+/// filled, wild wolves spawn, and the save is applied. The main menu
+/// (MenuController) freezes time until New Game / Continue.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
@@ -14,6 +20,12 @@ public class GameManager : MonoBehaviour
     public int Fiber { get; private set; }
     public int RawMeat { get; private set; }
     public int CookedMeat { get; private set; }
+    public int RawFish { get; private set; }
+    public int CookedFish { get; private set; }
+
+    public bool HasRod { get; private set; }
+    public bool HasGoldenRod { get; private set; }
+    public bool HasBoat => Boat != null && Boat.HasBoat;
 
     public event Action OnResourcesChanged;
 
@@ -22,8 +34,15 @@ public class GameManager : MonoBehaviour
     public BuildingSystem Buildings;
     public SiegeManager Siege;
     public HUDController Hud;
+    public ProgressionSystem Progression;
+    public NeighborIslands Neighbors;
+    public BoatSystem Boat;
+    public FishingSystem Fishing;
+    public GoogleAuth Auth;
 
     public bool IsPaused { get; private set; }
+    /// <summary>False while the main menu is open; gameplay input checks this.</summary>
+    public bool GameStarted { get; set; }
 
     private void Awake()
     {
@@ -32,13 +51,24 @@ public class GameManager : MonoBehaviour
         Application.targetFrameRate = 60;
     }
 
-    private void Start()
+    private IEnumerator Start()
     {
         if (Player == null) Player = FindObjectOfType<PlayerController>();
         if (Island == null) Island = FindObjectOfType<IslandGenerator>();
         if (Buildings == null) Buildings = FindObjectOfType<BuildingSystem>();
         if (Siege == null) Siege = FindObjectOfType<SiegeManager>();
         if (Hud == null) Hud = FindObjectOfType<HUDController>();
+        if (Progression == null) Progression = FindObjectOfType<ProgressionSystem>();
+        if (Neighbors == null) Neighbors = FindObjectOfType<NeighborIslands>();
+        if (Boat == null) Boat = FindObjectOfType<BoatSystem>();
+        if (Fishing == null) Fishing = FindObjectOfType<FishingSystem>();
+        if (Auth == null) Auth = FindObjectOfType<GoogleAuth>();
+
+        // Real GLB models first: the island and the hero use them when present.
+        yield return ModelSlots.PreloadAll();
+
+        if (Island != null) Island.BuildWorld();
+        if (Player != null) Player.TryApplyExternalHero();
 
         // Six wild wolves live on the island from the start (web version rule).
         if (Island != null)
@@ -66,6 +96,12 @@ public class GameManager : MonoBehaviour
     public void AddMeat(bool cooked, int amount)
     {
         if (cooked) CookedMeat += amount; else RawMeat += amount;
+        OnResourcesChanged?.Invoke();
+    }
+
+    public void AddFish(bool cooked, int amount)
+    {
+        if (cooked) CookedFish += amount; else RawFish += amount;
         OnResourcesChanged?.Invoke();
     }
 
@@ -97,7 +133,17 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
-    /// <summary>Campfire cooking: one raw meat becomes cooked after 4 s near a fire (handled by BuildingSystem).</summary>
+    /// <summary>Cooked fish restores +50 hunger (web version rule).</summary>
+    public bool EatCookedFish()
+    {
+        if (CookedFish <= 0 || Player == null) return false;
+        CookedFish--;
+        Player.AddHunger(50f);
+        OnResourcesChanged?.Invoke();
+        return true;
+    }
+
+    /// <summary>Campfire cooking: one raw meat becomes cooked (timing handled by BuildingSystem).</summary>
     public bool ConvertRawMeatToCooked()
     {
         if (RawMeat <= 0) return false;
@@ -105,6 +151,74 @@ public class GameManager : MonoBehaviour
         CookedMeat++;
         OnResourcesChanged?.Invoke();
         return true;
+    }
+
+    public bool ConvertRawFishToCooked()
+    {
+        if (RawFish <= 0) return false;
+        RawFish--;
+        CookedFish++;
+        OnResourcesChanged?.Invoke();
+        return true;
+    }
+
+    // ---- Crafting (workbench, from level 5; golden rod from level 10) ----
+
+    public static void GetCraftCost(string recipe, out int wood, out int fiber)
+    {
+        switch (recipe)
+        {
+            case "boat": wood = 12; fiber = 6; break;
+            case "rod": wood = 3; fiber = 2; break;
+            case "goldenrod": wood = 6; fiber = 4; break;
+            default: wood = 0; fiber = 0; break;
+        }
+    }
+
+    private bool CanCraft(int requiredLevel)
+    {
+        return Progression != null && Progression.Level >= requiredLevel
+            && Buildings != null && Buildings.PlayerNearWorkbench();
+    }
+
+    public bool CraftBoat()
+    {
+        if (HasBoat || !CanCraft(5)) return false;
+        GetCraftCost("boat", out int wood, out int fiber);
+        if (!Spend(wood, fiber)) return false;
+        if (Boat != null) Boat.SetHasBoat(true, Player != null ? Player.transform.position : Vector3.zero);
+        if (Progression != null) Progression.AddXp(XpSource.Craft);
+        OnResourcesChanged?.Invoke();
+        return true;
+    }
+
+    public bool CraftRod()
+    {
+        if (HasRod || !CanCraft(5)) return false;
+        GetCraftCost("rod", out int wood, out int fiber);
+        if (!Spend(wood, fiber)) return false;
+        HasRod = true;
+        if (Progression != null) Progression.AddXp(XpSource.Craft);
+        OnResourcesChanged?.Invoke();
+        return true;
+    }
+
+    public bool CraftGoldenRod()
+    {
+        if (HasGoldenRod || !HasRod || !CanCraft(10)) return false;
+        GetCraftCost("goldenrod", out int wood, out int fiber);
+        if (!Spend(wood, fiber)) return false;
+        HasGoldenRod = true;
+        if (Progression != null) Progression.AddXp(XpSource.Craft);
+        OnResourcesChanged?.Invoke();
+        return true;
+    }
+
+    /// <summary>Use-button routing: board/disembark the boat when relevant.</summary>
+    public bool Interact()
+    {
+        if (Boat != null) return Boat.ToggleBoard();
+        return false;
     }
 
     public void SetPaused(bool paused)
@@ -118,6 +232,7 @@ public class GameManager : MonoBehaviour
 
     private void Update()
     {
+        if (!GameStarted) return;
         if (Input.GetKeyDown(KeyCode.Escape)) TogglePause();
         if (Input.GetKeyDown(KeyCode.F5)) SaveSystem.SaveFromGame();
     }
@@ -134,7 +249,11 @@ public class GameManager : MonoBehaviour
         var data = new SaveData
         {
             wood = Wood, berry = Berry, fiber = Fiber,
-            rawMeat = RawMeat, cookedMeat = CookedMeat
+            rawMeat = RawMeat, cookedMeat = CookedMeat,
+            rawFish = RawFish, cookedFish = CookedFish,
+            xp = Progression != null ? Progression.TotalXp : 0,
+            hasBoat = HasBoat, hasRod = HasRod, hasGoldenRod = HasGoldenRod,
+            language = (int)Localization.Current
         };
         if (Player != null)
         {
@@ -151,6 +270,13 @@ public class GameManager : MonoBehaviour
     {
         Wood = data.wood; Berry = data.berry; Fiber = data.fiber;
         RawMeat = data.rawMeat; CookedMeat = data.cookedMeat;
+        RawFish = data.rawFish; CookedFish = data.cookedFish;
+        HasRod = data.hasRod; HasGoldenRod = data.hasGoldenRod;
+        if (Progression != null) Progression.RestoreXp(data.xp);
+        if (Boat != null && data.hasBoat)
+            Boat.SetHasBoat(true, new Vector3(data.playerX, 0f, data.playerZ));
+        if (data.language >= 0 && data.language <= 6)
+            Localization.SetLanguage((GameLanguage)data.language);
         if (Player != null)
         {
             Player.transform.position = new Vector3(data.playerX, 0f, data.playerZ);

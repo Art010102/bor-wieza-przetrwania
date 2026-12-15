@@ -60,8 +60,17 @@ public class IslandGenerator : MonoBehaviour
         return Vector2.zero;
     }
 
-    private void Start()
+    private bool _built;
+
+    /// <summary>
+    /// Builds terrain, water and population. Called by GameManager after
+    /// ModelSlots.PreloadAll, so trees and rocks can use the real GLB
+    /// variants when their slots are filled.
+    /// </summary>
+    public void BuildWorld()
     {
+        if (_built) return;
+        _built = true;
         BuildTerrain();
         BuildWater();
         Populate();
@@ -197,15 +206,48 @@ public class IslandGenerator : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// One tree from a downloaded GLB scene (Nicholas-3D scene first,
+    /// DJMaesen pack as extra variants), wrapped in a harvestable root
+    /// with a collider, matching the procedural trees' footprint.
+    /// </summary>
+    private GameObject SpawnGlbTree(int index)
+    {
+        string file = ModelSlots.Has(ModelSlots.TreeSceneFile) && (index % 3 != 2 || !ModelSlots.Has(ModelSlots.TreesFile))
+            ? ModelSlots.TreeSceneFile : ModelSlots.TreesFile;
+        if (!ModelSlots.Has(file)) file = ModelSlots.TreeSceneFile;
+        GameObject wrapper = new GameObject("Tree_Glb");
+        wrapper.transform.SetParent(transform, false);
+        GameObject visual = ModelSlots.SpawnChildVariant(file, index, wrapper.transform);
+        if (visual == null)
+        {
+            Destroy(wrapper);
+            return null;
+        }
+        visual.transform.localPosition = Vector3.zero;
+        CapsuleCollider col = wrapper.AddComponent<CapsuleCollider>();
+        col.center = new Vector3(0f, 1.6f, 0f);
+        col.radius = 0.55f;
+        col.height = 3.4f;
+        return wrapper;
+    }
+
     private void Populate()
     {
         var species = new[] { TreeSpecies.Maple, TreeSpecies.Birch, TreeSpecies.Pine, TreeSpecies.Oak };
+        bool useGlbTrees = ModelSlots.Has(ModelSlots.TreeSceneFile) || ModelSlots.Has(ModelSlots.TreesFile);
         for (int i = 0; i < TreeCount; i++)
         {
             Vector2 p = RandomLandPoint(0.86f);
             if (p.magnitude < 6f) continue; // keep spawn clearing open
-            GameObject tree = TreeFactory.CreateTree(species[Random.Range(0, species.Length)], Random.Range(0.85f, 1.3f));
-            tree.transform.SetParent(transform, false);
+            GameObject tree = null;
+            if (useGlbTrees)
+                tree = SpawnGlbTree(i);
+            if (tree == null)
+            {
+                tree = TreeFactory.CreateTree(species[Random.Range(0, species.Length)], Random.Range(0.85f, 1.3f));
+                tree.transform.SetParent(transform, false);
+            }
             tree.transform.position = new Vector3(p.x, 0f, p.y);
             tree.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             ResourceNode.Attach(tree, ResourceKind.Wood, hits: 3, yieldPerHit: 1);
@@ -237,10 +279,22 @@ public class IslandGenerator : MonoBehaviour
         for (int i = 0; i < RockCount; i++)
         {
             Vector2 p = RandomLandPoint(0.95f);
-            GameObject rock = MatUtil.Part(gameObject, PrimitiveType.Sphere,
-                new Vector3(p.x, -0.25f, p.y), new Vector3(Random.Range(0.8f, 1.6f), Random.Range(0.6f, 1.0f), Random.Range(0.8f, 1.6f)),
-                new Color(0.45f, 0.45f, 0.47f), "Rock");
-            rock.name = "Rock";
+            GameObject glbRock = null;
+            if (ModelSlots.Has(ModelSlots.StoneFile))
+            {
+                GameObject wrapper = new GameObject("Rock_Glb");
+                wrapper.transform.SetParent(transform, false);
+                wrapper.transform.position = new Vector3(p.x, 0f, p.y);
+                glbRock = ModelSlots.SpawnChildVariant(ModelSlots.StoneFile, i, wrapper.transform);
+                if (glbRock == null) Destroy(wrapper);
+            }
+            if (glbRock == null)
+            {
+                GameObject rock = MatUtil.Part(gameObject, PrimitiveType.Sphere,
+                    new Vector3(p.x, -0.25f, p.y), new Vector3(Random.Range(0.8f, 1.6f), Random.Range(0.6f, 1.0f), Random.Range(0.8f, 1.6f)),
+                    new Color(0.45f, 0.45f, 0.47f), "Rock");
+                rock.name = "Rock";
+            }
         }
 
         // Grass tufts: many light objects; fiber source (2 hits, 2 fiber in web version:

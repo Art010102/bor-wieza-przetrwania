@@ -147,7 +147,8 @@ public class WolfAI : MonoBehaviour
         to.y = 0f;
         if (to.sqrMagnitude < 0.04f) return;
         to.Normalize();
-        transform.position += to * Speed * speedFactor * Time.deltaTime;
+        float slow = BeastSlow.FactorAt(transform.position);
+        transform.position += to * Speed * speedFactor * slow * Time.deltaTime;
         Quaternion look = Quaternion.LookRotation(to, Vector3.up);
         transform.rotation = Quaternion.Slerp(transform.rotation, look, 10f * Time.deltaTime);
     }
@@ -187,8 +188,13 @@ public class WolfAI : MonoBehaviour
         Hp -= amount;
         if (Hp > 0) return;
 
-        // Catapult kills leave no meat (web version rule); axe kills drop raw meat.
-        if (killedByPlayerAxe) SpawnMeatDrop();
+        // Catapult kills leave no meat (web version rule); axe kills drop raw meat and grant Kill XP.
+        if (killedByPlayerAxe)
+        {
+            SpawnMeatDrop();
+            if (GameManager.Instance != null && GameManager.Instance.Progression != null)
+                GameManager.Instance.Progression.AddXp(XpSource.Kill);
+        }
         if (IsSiege && GameManager.Instance != null && GameManager.Instance.Siege != null)
             GameManager.Instance.Siege.OnSiegeWolfKilled(this);
         Destroy(gameObject);
