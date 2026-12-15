@@ -10,17 +10,24 @@ sieges, craft a boat, fish, and sail to three neighbour islands.
 - Default language: Polish; 7 languages in total (Polski, English,
   Español, Deutsch, Français, 中文, हिन्दी), switchable in Settings
 - The world is generated at runtime from code and the scene itself is
-  built by an editor script. The 9 real CC BY models are included in
-  the repository as glTF folder sets under `Assets/Models/` (copied to
-  `Assets/StreamingAssets/Models/` for builds) and replace their
-  procedural counterparts at load; see `Assets/Models/README.md`.
+  built by an editor script. The 9 real CC BY models are binary files,
+  so they are not in git: they live in this repository's GitHub Release
+  **models-v1** and one script installs them (see below). They replace
+  their procedural counterparts at load; see `Assets/Models/README.md`.
 
 ## Open the project
 
-1. Install Unity Hub and Unity 2022.3 LTS with the Android Build Support
+1. Install the models first, from this `unity/` folder. Windows:
+   `powershell -ExecutionPolicy Bypass -File .\fetch-models.ps1`
+   macOS / Linux: `./fetch-models.sh`
+   The script downloads the 9 archives (about 186 MB) from the GitHub
+   Release **models-v1** and puts each one into `Assets/Models/<slot>/`
+   and `Assets/StreamingAssets/Models/<slot>/`. Without this step the
+   game still runs, but with the procedural fallback models.
+2. Install Unity Hub and Unity 2022.3 LTS with the Android Build Support
    module (SDK, NDK, OpenJDK).
-2. In Unity Hub, "Add project from disk" and select this folder.
-3. Let Unity import and regenerate `Library/` and the rest of
+3. In Unity Hub, "Add project from disk" and select this folder.
+4. Let Unity import and regenerate `Library/` and the rest of
    `ProjectSettings/` (only `ProjectVersion.txt` is kept in git).
    Packages restore from `Packages/manifest.json`, including glTFast
    (`com.unity.cloud.gltfast`) used for GLB loading.
@@ -39,9 +46,9 @@ The scene is not hand-edited YAML. In the Unity Editor menu:
 
 1. **Bor -> Configure Android** — sets company, product name and the
    bundle ID `com.bor.wiezaprzetrwania`, min API 24, ARM64.
-2. The real models are already in both `Assets/Models/` and
-   `Assets/StreamingAssets/Models/` (see `Assets/Models/README.md`);
-   nothing to copy.
+2. Run `fetch-models.ps1` (Windows) or `./fetch-models.sh` once, so
+   the real models sit in both `Assets/Models/` and
+   `Assets/StreamingAssets/Models/` (see `Assets/Models/README.md`).
 3. File -> Build Settings -> Android -> Build (APK for testing) or
    Build App Bundle (AAB for Google Play).
 4. For a Play release, set your keystore under Player Settings ->
@@ -140,13 +147,16 @@ The scene is not hand-edited YAML. In the Unity Editor menu:
 
 ## External models
 
-All 9 free CC BY models from Sketchfab are included in the
-repository: glTF folder sets under `Assets/Models/<slot>/`, copied to
-`Assets/StreamingAssets/Models/<slot>/` for builds. The loader is real
-(glTFast, loading each slot's `scene.gltf`) and the slots are listed
-in `Assets/Models/README.md` with attribution in `CREDITS.md`. No
-manual download step remains; the original download archives are kept
-in the GitHub Release **models-v1** of this repository.
+All 9 free CC BY models from Sketchfab are glTF folder sets. Binary
+files do not go through this repository's git history, so the archives
+live in the GitHub Release **models-v1** of this repository, one zip
+per slot, named exactly like the slot. `fetch-models.ps1` /
+`fetch-models.sh` in this folder download all 9 and install them into
+`Assets/Models/<slot>/` plus the `Assets/StreamingAssets/Models/<slot>/`
+copies Android builds need. That script is the only step between a
+fresh clone and the real models. The loader is real (glTFast, loading
+each slot's `scene.gltf`), the slots are listed in
+`Assets/Models/README.md`, and attribution is in `CREDITS.md`.
 
 ## Google Play Games (optional plugin)
 

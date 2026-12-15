@@ -1,7 +1,11 @@
-# Model slots (CC BY external models) — all slots filled
+# Model slots (CC BY external models)
 
-All 9 external models are **included in this repository**. No manual
-download step remains. Each slot is a glTF folder set:
+The 9 model archives are binary files, so they are **not in git**.
+They live in this repository's GitHub Release **models-v1**, one zip
+per slot, named exactly like the slot. Run `fetch-models.ps1`
+(Windows) or `./fetch-models.sh` (macOS / Linux) from the `unity/`
+folder once after cloning: it downloads all 9 and installs them into
+both folders below. Each installed slot is a glTF folder set:
 
 ```
 Assets/Models/<slot>/scene.gltf
@@ -49,9 +53,9 @@ How the loaded models are used:
 | `fire-pit/` | Campfire building | Sketchfab, "Medieval Fire Pit" by Lucho R., https://sketchfab.com/3d-models/medieval-fire-pit-fogon-medieval-7bc5927cd7ec40ba8325199ca8d5d830 | CC BY 4.0 |
 
 Full attribution for every model is in `CREDITS.md` in the project
-root. The original Sketchfab download archives (the zips as
-downloaded) are preserved in the GitHub Release **models-v1** of this
-repository, in case a slot ever needs to be restored from scratch.
+root. The archives in the GitHub Release **models-v1** are the
+original Sketchfab downloads, so a slot can always be restored from
+scratch by rerunning the fetch script.
 
 Do not add models under CC BY-NC, CC BY-ND, or "editorial only"
 licenses: they cannot be used in a commercial Google Play release.
