@@ -303,24 +303,10 @@ public static class ModelSlots
     /// </summary>
     private static void NormalizeInstance(GameObject clone, string fileName)
     {
-        // The downloaded hero model is authored lying down: its
-        // height runs along +Z (measured 2.31) with body depth on Y
-        // (0.53) and the T-pose arm span on X (1.77). Rotate the
-        // children -90 degrees about X so +Z becomes +Y and the
-        // character stands, before bounds are measured below. The
-        // rotation is applied to the children for the same reason
-        // as the grounding shift: callers reset the root transform.
-        if (fileName == HeroFile)
-        {
-            Quaternion stand = Quaternion.Euler(-90f, 0f, 0f);
-            Transform heroRoot = clone.transform;
-            for (int i = 0; i < heroRoot.childCount; i++)
-            {
-                Transform ch = heroRoot.GetChild(i);
-                ch.localPosition = stand * ch.localPosition;
-                ch.localRotation = stand * ch.localRotation;
-            }
-        }
+        // Hero: glTFast converts glTF Y-up to Unity Y-up, so the model
+        // already stands. An earlier -90 degree X rotation (based on raw
+        // file-space bounds) laid him on his back in the first real run
+        // (2026-12-17); no corrective rotation is applied.
         if (!ScaleTargets.TryGetValue(fileName, out SlotScale target)) return;
         Renderer[] renderers = clone.GetComponentsInChildren<Renderer>(true);
         if (renderers.Length == 0) return;

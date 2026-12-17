@@ -75,8 +75,8 @@ public class NeighborIslands : MonoBehaviour
             for (int i = 0; i < radial; i++)
             {
                 int a = a0 + i, b = a0 + (i + 1) % radial, c = b0 + i, d = b0 + (i + 1) % radial;
-                tris.Add(a); tris.Add(c); tris.Add(b);
-                tris.Add(b); tris.Add(c); tris.Add(d);
+                tris.Add(a); tris.Add(b); tris.Add(c);
+                tris.Add(b); tris.Add(d); tris.Add(c);
             }
         }
         Mesh mesh = new Mesh { name = name + "Terrain" };

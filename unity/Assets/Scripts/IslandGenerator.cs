@@ -15,7 +15,7 @@ public class IslandGenerator : MonoBehaviour
     public int RingSegments = 24;
 
     [Header("Population")]
-    public int TreeCount = 240;
+    public int TreeCount = 90;
     public int BushCount = 42;
     public int GrassTuftCount = 900;
     public int RockCount = 36;
@@ -116,8 +116,8 @@ public class IslandGenerator : MonoBehaviour
                 int b = startA + (i + 1) % RadialSegments;
                 int c = startB + i;
                 int d = startB + (i + 1) % RadialSegments;
-                tris.Add(a); tris.Add(c); tris.Add(b);
-                tris.Add(b); tris.Add(c); tris.Add(d);
+                tris.Add(a); tris.Add(b); tris.Add(c);
+                tris.Add(b); tris.Add(d); tris.Add(c);
             }
         }
 
@@ -255,7 +255,7 @@ public class IslandGenerator : MonoBehaviour
         }
 
         // Palms on the beach ring.
-        for (int i = 0; i < 26; i++)
+        for (int i = 0; i < 14; i++)
         {
             float angle = Random.Range(0f, Mathf.PI * 2f);
             float r = IslandRadius * ShorelineFactor(angle) * Random.Range(0.90f, 0.97f);
