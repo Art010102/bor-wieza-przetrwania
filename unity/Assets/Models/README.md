@@ -1,6 +1,6 @@
 # Model slots (CC BY external models)
 
-Project editor: Unity 6000.0.87f1 (Unity 6 LTS). Models load at
+Project editor: Unity 6000.3.28f1 (Unity 6 LTS). Models load at
 runtime via glTFast `com.unity.cloud.gltfast` 6.21.0.
 
 The 9 model archives are binary files, so they are **not in git**.

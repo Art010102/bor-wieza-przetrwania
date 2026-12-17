@@ -5,7 +5,7 @@ Survival). Procedural forest island survival: gather wood, berries and
 fiber, build through a 10-level development plan, defend against wolf
 sieges, craft a boat, fish, and sail to three neighbour islands.
 
-- Unity **6000.0.87f1** (Unity 6 LTS) (see `ProjectSettings/ProjectVersion.txt`)
+- Unity **6000.3.28f1** (Unity 6 LTS) (see `ProjectSettings/ProjectVersion.txt`)
 - Bundle ID: **com.bor.wiezaprzetrwania**
 - Default language: Polish; 7 languages in total (Polski, English,
   Español, Deutsch, Français, 中文, हिन्दी), switchable in Settings
@@ -29,7 +29,7 @@ sieges, craft a boat, fish, and sail to three neighbour islands.
    `Assets/Resources/Audio/` (mirror in `Assets/Audio/`). Without this
    step the game still runs, but with the procedural fallback models
    and no sound. No manual unzipping is needed.
-2. Install Unity Hub and Unity 6000.0.87f1 (Unity 6 LTS) with the Android Build Support
+2. Install Unity Hub and Unity 6000.3.28f1 (Unity 6 LTS) with the Android Build Support
    module (SDK, NDK, OpenJDK).
 3. In Unity Hub, "Add project from disk" and select this folder.
 4. Let Unity import and regenerate `Library/` and the rest of
