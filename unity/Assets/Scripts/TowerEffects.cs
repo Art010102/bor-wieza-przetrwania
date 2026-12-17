@@ -72,12 +72,12 @@ public class SpikesTrap : MonoBehaviour
         if (_timer > 0f) return;
         _timer = TickSeconds;
 
-        foreach (WolfAI wolf in FindObjectsByType<WolfAI>(FindObjectsSortMode.None))
+        foreach (WolfAI wolf in FindObjectsByType<WolfAI>())
         {
             if (wolf.IsAlive && Vector3.Distance(transform.position, wolf.transform.position) < Radius)
                 wolf.TakeDamage(DamagePerTick, killedByPlayerAxe: false);
         }
-        foreach (BeastAI beast in FindObjectsByType<BeastAI>(FindObjectsSortMode.None))
+        foreach (BeastAI beast in FindObjectsByType<BeastAI>())
         {
             if (beast.IsAlive && Vector3.Distance(transform.position, beast.transform.position) < Radius)
                 beast.TakeDamage(DamagePerTick, killedByPlayer: false);

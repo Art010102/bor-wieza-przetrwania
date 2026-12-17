@@ -191,16 +191,8 @@ public static class BorUrpSetup
 
     private static void EnsureActiveInputHandling()
     {
-        // Gameplay polls UnityEngine.Input and the HUD uses
-        // StandaloneInputModule. Both throw if Active Input Handling is
-        // the new Input System only, which is the regenerated-settings
-        // default. Legacy input is deprecated in Unity 7 but still
-        // available; Both keeps the game working without a rewrite.
-        if (PlayerSettings.activeInputHandler == ActiveInputHandler.InputSystemPackage)
-        {
-            PlayerSettings.activeInputHandler = ActiveInputHandler.Both;
-            Debug.LogWarning("Bor: Active Input Handling was Input System only; set to Both " +
-                             "for the legacy Input API. Restart the Unity Editor once for this to take effect.");
-        }
+        // Unity 7 removed PlayerSettings.activeInputHandler (verified by
+        // first compile on 7000.0.0b1, 2026-12-17). Nothing to set here;
+        // gameplay input uses UnityEngine.Input, which still compiles.
     }
 }

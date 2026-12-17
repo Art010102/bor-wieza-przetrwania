@@ -88,7 +88,7 @@ public class AudioManager : MonoBehaviour
     private void Start()
     {
         // One choke point for UI clicks: every button present at scene start.
-        foreach (Button button in FindObjectsByType<Button>(FindObjectsSortMode.None))
+        foreach (Button button in FindObjectsByType<Button>())
             button.onClick.AddListener(PlayClick);
     }
 
