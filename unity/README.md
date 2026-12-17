@@ -1,4 +1,4 @@
-# Bór: Wieża Przetrwania — Unity
+# Bór: Wieża Przetrwania: Unity
 
 Unity port of the web game "Bór: Wieża Przetrwania" (Bór: Forest Tower
 Survival). Procedural forest island survival: gather wood, berries and
@@ -6,6 +6,11 @@ fiber, build through a 10-level development plan, defend against wolf
 sieges, craft a boat, fish, and sail to three neighbour islands.
 
 - Unity **7000.0.0b1** (Unity 7 beta) (see `ProjectSettings/ProjectVersion.txt`)
+- Rendering: **Universal Render Pipeline (URP)**. Unity 7 disables the
+  Built-In Render Pipeline (it renders black), so the project uses URP
+  everywhere: URP Lit for procedural parts and water, and a small custom
+  shader `Bor/VertexColorLit` (`Assets/Shaders/`) for the
+  vertex-coloured terrain.
 - Bundle ID: **com.bor.wiezaprzetrwania**
 - Default language: Polish; 7 languages in total (Polski, English,
   Español, Deutsch, Français, 中文, हिन्दी), switchable in Settings
@@ -34,14 +39,26 @@ sieges, craft a boat, fish, and sail to three neighbour islands.
 3. In Unity Hub, "Add project from disk" and select this folder.
 4. Let Unity import and regenerate `Library/` and the rest of
    `ProjectSettings/` (only `ProjectVersion.txt` is kept in git).
-   Packages restore from `Packages/manifest.json`, including glTFast
+   Packages restore from `Packages/manifest.json`: URP
+   (`com.unity.render-pipelines.universal`), uGUI and glTFast
    (`com.unity.cloud.gltfast`) used for GLB loading.
+5. On first open, the editor script `Assets/Editor/BorUrpSetup.cs`
+   runs by itself: it creates the URP pipeline and renderer assets
+   under `Assets/Settings/`, assigns them in Graphics and Quality
+   settings, adds the runtime-referenced shaders (URP Lit/Unlit,
+   `Bor/VertexColorLit`, glTFast) to Always Included Shaders, and, if
+   Active Input Handling was set to the new Input System only,
+   switches it to Both (gameplay still polls the legacy Input API).
+   That input change needs one editor restart; the Console says so
+   when it happens. No manual pipeline setup is needed. The same
+   setup can be re-run any time via **Bor -> Setup URP (Unity 7)**,
+   and **Bor -> Build Main Scene** runs it too.
 
 ## Build the scene (required once)
 
 The scene is not hand-edited YAML. In the Unity Editor menu:
 
-1. **Bor -> Build Main Scene** — creates `Assets/Scenes/Main.unity`
+1. **Bor -> Build Main Scene**: creates `Assets/Scenes/Main.unity`
    with all systems, Borys, camera, sun, the full HUD and the menu
    flow, and adds it to Build Settings.
 2. Press **Play** to run in the editor. The main menu opens first;
@@ -49,8 +66,9 @@ The scene is not hand-edited YAML. In the Unity Editor menu:
 
 ## Build for Android
 
-1. **Bor -> Configure Android** — sets company, product name and the
-   bundle ID `com.bor.wiezaprzetrwania`, min API 24, ARM64.
+1. **Bor -> Configure Android**: sets company, product name and the
+   bundle ID `com.bor.wiezaprzetrwania`, min API 26 (the lowest Unity
+   supports now), ARM64, IL2CPP scripting backend.
 2. Run `fetch-models.ps1` (Windows) or `./fetch-models.sh` once, so
    the real models sit in both `Assets/Models/` and
    `Assets/StreamingAssets/Models/` (see `Assets/Models/README.md`)
@@ -182,8 +200,9 @@ local "cloud" file). To enable real sign-in and Saved Games:
 
 ## Known simplifications
 
-- Terrain colors use an unlit vertex-color material (`Sprites/Default`)
-  so the island reads clearly without a custom shader.
+- Terrain colors use the custom URP shader `Bor/VertexColorLit`
+  (vertex colour, main light with shadows, fog). It replaced the
+  Built-In `Sprites/Default` trick, which Unity 7 no longer renders.
 - The hero GLB is swapped in as a static visual; its rig animations
   are not driven (no Animator controller ships with the project).
 - Model scale is normalized at load to the game grid (measured

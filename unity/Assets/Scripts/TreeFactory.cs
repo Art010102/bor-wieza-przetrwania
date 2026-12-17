@@ -10,14 +10,47 @@ using UnityEngine;
 public static class MatUtil
 {
     private static readonly Dictionary<Color, Material> Cache = new Dictionary<Color, Material>();
+    private static Material _vertexColorMaterial;
 
+    // Unity 7 disables the Built-In Render Pipeline, so every procedural
+    // material uses URP Lit. Alpha below 1 (the build ghost) switches the
+    // material to the URP transparent surface type; under Built-In
+    // Standard that alpha was silently ignored.
     public static Material Get(Color color)
     {
         if (Cache.TryGetValue(color, out Material mat)) return mat;
-        mat = new Material(Shader.Find("Standard")) { color = color };
-        mat.SetFloat("_Glossiness", 0.15f);
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+        mat = new Material(shader);
+        mat.SetColor("_BaseColor", color);
+        mat.SetFloat("_Smoothness", 0.15f);
+        mat.SetFloat("_Metallic", 0f);
+        if (color.a < 1f)
+        {
+            mat.SetFloat("_Surface", 1f); // 0 = Opaque, 1 = Transparent
+            mat.SetFloat("_Blend", 0f); // alpha blending
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
         Cache[color] = mat;
         return mat;
+    }
+
+    /// <summary>
+    /// Shared material for vertex-coloured terrain. The custom
+    /// Bor/VertexColorLit shader (Assets/Shaders) replaces the Built-In
+    /// Sprites/Default trick; URP Unlit is only a last-resort fallback
+    /// and does not show vertex colours.
+    /// </summary>
+    public static Material VertexColorMaterial()
+    {
+        if (_vertexColorMaterial != null) return _vertexColorMaterial;
+        Shader shader = Shader.Find("Bor/VertexColorLit");
+        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+        _vertexColorMaterial = new Material(shader);
+        return _vertexColorMaterial;
     }
 
     public static GameObject Part(GameObject parent, PrimitiveType type, Vector3 pos, Vector3 scale, Color color, string name)

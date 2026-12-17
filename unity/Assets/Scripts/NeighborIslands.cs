@@ -89,9 +89,7 @@ public class NeighborIslands : MonoBehaviour
         go.transform.SetParent(transform, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         MeshRenderer mr = go.AddComponent<MeshRenderer>();
-        Shader shader = Shader.Find("Sprites/Default");
-        if (shader == null) shader = Shader.Find("Unlit/Color");
-        mr.sharedMaterial = new Material(shader);
+        mr.sharedMaterial = MatUtil.VertexColorMaterial();
 
         // Decoration: rocks on the rocky island, trees on the meadow island.
         if (rocky)

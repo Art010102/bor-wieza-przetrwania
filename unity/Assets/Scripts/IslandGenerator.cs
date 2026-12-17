@@ -153,12 +153,9 @@ public class IslandGenerator : MonoBehaviour
 
     private static Material VertexColorMaterial()
     {
-        // Standard shader does not use vertex colors; use the built-in
-        // Particles/Standard fallback trick via a simple unlit vertex color
-        // shader substitute: Sprites/Default is unlit and multiplies vertex color.
-        Shader shader = Shader.Find("Sprites/Default");
-        if (shader == null) shader = Shader.Find("Unlit/Color");
-        return new Material(shader);
+        // Vertex colours carry the terrain tint; Bor/VertexColorLit is
+        // the URP shader for that (see MatUtil.VertexColorMaterial).
+        return MatUtil.VertexColorMaterial();
     }
 
     private void BuildWater()
@@ -172,11 +169,14 @@ public class IslandGenerator : MonoBehaviour
         if (c != null) Destroy(c);
 
         _waterTexture = MakeWaveTexture();
-        _waterMaterial = new Material(Shader.Find("Standard"));
-        _waterMaterial.color = new Color(0.10f, 0.38f, 0.50f);
-        _waterMaterial.mainTexture = _waterTexture;
-        _waterMaterial.SetFloat("_Glossiness", 0.85f);
-        _waterMaterial.mainTextureScale = new Vector2(24f, 24f);
+        Shader waterShader = Shader.Find("Universal Render Pipeline/Lit");
+        if (waterShader == null) waterShader = Shader.Find("Universal Render Pipeline/Unlit");
+        _waterMaterial = new Material(waterShader);
+        _waterMaterial.SetColor("_BaseColor", new Color(0.10f, 0.38f, 0.50f));
+        _waterMaterial.SetTexture("_BaseMap", _waterTexture);
+        _waterMaterial.SetFloat("_Smoothness", 0.85f);
+        _waterMaterial.SetFloat("_Metallic", 0f);
+        _waterMaterial.SetTextureScale("_BaseMap", new Vector2(24f, 24f));
         go.GetComponent<Renderer>().sharedMaterial = _waterMaterial;
     }
 
@@ -202,7 +202,7 @@ public class IslandGenerator : MonoBehaviour
         // Shader-less water animation: drift the texture offset and bob gently.
         if (_waterMaterial != null)
         {
-            _waterMaterial.mainTextureOffset = new Vector2(Time.time * 0.013f, Time.time * 0.009f);
+            _waterMaterial.SetTextureOffset("_BaseMap", new Vector2(Time.time * 0.013f, Time.time * 0.009f));
         }
     }
 

@@ -440,7 +440,7 @@ public class BuildingSystem : MonoBehaviour
                 MatUtil.Part(root, PrimitiveType.Cylinder, new Vector3(0f, 0.9f, 0f), new Vector3(0.12f, 0.9f, 0.12f), woodDark, "TorchPole");
                 GameObject torchFlame = MatUtil.Cone(root, new Vector3(0f, 1.85f, 0f), 0.2f, 0.55f, new Color(1f, 0.55f, 0.12f), "TorchFlame", 8);
                 torchFlame.AddComponent<FlameFlicker>();
-                PointLight(root, 1.2f, 6f);
+                PointLight(root, 1.2f * Mathf.PI, 6f); // x PI: Unity 7 URP 1/PI light correction
                 break;
             case BuildingType.Pier:
                 MatUtil.Part(root, PrimitiveType.Cube, new Vector3(0f, 0.35f, 1.2f), new Vector3(1.6f, 0.14f, 4.4f), wood, "PierDeck");
@@ -478,7 +478,7 @@ public class BuildingSystem : MonoBehaviour
                 Light spot = spotGo.AddComponent<Light>();
                 spot.type = LightType.Spot;
                 spot.color = new Color(1f, 0.9f, 0.55f);
-                spot.intensity = 2.2f;
+                spot.intensity = 2.2f * Mathf.PI; // x PI: Unity 7 URP 1/PI light correction
                 spot.range = 22f;
                 spot.spotAngle = 28f;
                 spotGo.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
@@ -541,7 +541,7 @@ public class BuildingSystem : MonoBehaviour
             .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         GameObject flame = MatUtil.Cone(root, new Vector3(0f, 0.25f, 0f), 0.34f, 0.85f, new Color(1f, 0.52f, 0.10f), "Flame", 8);
         flame.AddComponent<FlameFlicker>();
-        PointLight(root, 1.6f, 7f);
+        PointLight(root, 1.6f * Mathf.PI, 7f); // x PI: Unity 7 URP 1/PI light correction
     }
 
     private static void BuildCatapultVisual(GameObject root, Color wood, Color woodDark, Color stone, bool big)

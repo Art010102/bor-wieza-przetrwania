@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -26,6 +27,10 @@ public static class SceneBuilder
     [MenuItem("Bor/Build Main Scene")]
     public static void BuildMainScene()
     {
+        // Unity 7 renders black without a URP asset assigned; make sure
+        // the pipeline exists before building anything.
+        BorUrpSetup.EnsureUrpSetup();
+
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         // ---- World systems ----
@@ -63,7 +68,7 @@ public static class SceneBuilder
         Light sun = lightGo.AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.color = new Color(1f, 0.96f, 0.86f);
-        sun.intensity = 1.35f;
+        sun.intensity = 1.35f; // directional: unchanged by the Unity 7 punctual-light 1/PI correction
         sun.shadows = LightShadows.Soft;
         lightGo.transform.rotation = Quaternion.Euler(52f, 28f, 0f);
         RenderSettings.ambientLight = new Color(0.55f, 0.62f, 0.55f);
@@ -100,10 +105,13 @@ public static class SceneBuilder
     {
         PlayerSettings.companyName = "Art010102";
         PlayerSettings.productName = "Bór: Wieża Przetrwania";
-        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.bor.wiezaprzetrwania");
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bor.wiezaprzetrwania");
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
-        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+        // API 24 is below the minimum Unity supports now (26 since
+        // Unity 6.5); ARM64 requires the IL2CPP scripting backend.
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         Debug.Log("Bor: Android player settings applied (bundle com.bor.wiezaprzetrwania).");
     }
 
@@ -307,7 +315,7 @@ public static class SceneBuilder
         rt.anchoredPosition = pos;
         rt.sizeDelta = size;
         Text t = go.AddComponent<Text>();
-        t.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        t.font = (Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf"));
         t.fontSize = fontSize;
         t.alignment = anchor;
         t.color = Color.white;
@@ -402,7 +410,7 @@ public static class SceneBuilder
         rt.anchoredPosition = anchoredPos;
         rt.sizeDelta = new Vector2(220f, 34f);
         Text t = go.AddComponent<Text>();
-        t.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        t.font = (Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf"));
         t.fontSize = 26;
         t.alignment = anchor;
         t.color = Color.white;
@@ -459,7 +467,7 @@ public static class SceneBuilder
         lrt.offsetMin = Vector2.zero;
         lrt.offsetMax = Vector2.zero;
         Text label = labelGo.AddComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        label.font = (Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf"));
         label.fontSize = 24;
         label.alignment = TextAnchor.MiddleCenter;
         label.color = Color.white;
