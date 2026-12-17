@@ -3,15 +3,16 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Main menu flow: the game starts on the main menu (time frozen).
-/// New Game deletes the local save and reloads the scene fresh;
-/// Continue closes the menu (the save was already auto-loaded by
-/// GameManager). Settings holds the language switcher (7 languages,
-/// Localization) and a camera distance slider. The how-to panel shows
-/// the localized rules text. All panels and labels are created by
-/// SceneBuilder and wired into the public fields below; this class
-/// only holds behaviour and re-applies localized texts on language
-/// change.
+/// Main menu flow: the game starts on the main menu (time frozen),
+/// drawn over a full-screen gradient with big rounded buttons (amber
+/// Continue is the primary action). New Game deletes the local save and
+/// reloads the scene fresh; Continue closes the menu (the save was
+/// already auto-loaded by GameManager). Settings holds the 7-language
+/// pill selector (Localization) and a camera distance slider. The
+/// how-to panel shows the localized rules text. All panels and labels
+/// are created by SceneBuilder and wired into the public fields below;
+/// this class only holds behaviour and re-applies localized texts and
+/// pill highlighting on language change. Styling: UiFactory.
 /// </summary>
 public class MenuController : MonoBehaviour
 {
@@ -39,6 +40,8 @@ public class MenuController : MonoBehaviour
     public Button LanguageCycleButton;
     public Text LanguageValueText;
     public Slider CameraSlider;
+    public Button[] LanguagePillButtons;
+    public Text[] LanguagePillTexts;
 
     private static bool _startFreshAfterReload;
 
@@ -147,6 +150,12 @@ public class MenuController : MonoBehaviour
         Localization.SetLanguageByIndex(next);
     }
 
+    /// <summary>Language pill tapped in settings (index = GameLanguage).</summary>
+    public void OnLanguagePill(int index)
+    {
+        Localization.SetLanguageByIndex(index);
+    }
+
     private void OnCameraDistanceChanged(float value)
     {
         CameraFollow cam = FindAnyObjectByType<CameraFollow>();
@@ -176,5 +185,24 @@ public class MenuController : MonoBehaviour
         }
         if (LanguageValueText != null)
             LanguageValueText.text = Localization.LanguageNames[(int)Localization.Current];
+        RefreshLanguagePills();
+    }
+
+    /// <summary>Amber-highlight the active language pill, dim the rest.</summary>
+    private void RefreshLanguagePills()
+    {
+        if (LanguagePillButtons == null) return;
+        for (int i = 0; i < LanguagePillButtons.Length; i++)
+        {
+            bool active = i == (int)Localization.Current;
+            UiTheme.SetButtonColor(LanguagePillButtons[i],
+                active ? UiFactory.AmberSoft : UiFactory.ButtonTeal);
+            if (LanguagePillTexts != null && i < LanguagePillTexts.Length && LanguagePillTexts[i] != null)
+            {
+                LanguagePillTexts[i].text = Localization.LanguageNames[i];
+                LanguagePillTexts[i].color = active ? UiFactory.TextDark : UiFactory.TextWhite;
+                LanguagePillTexts[i].fontStyle = active ? FontStyle.Bold : FontStyle.Normal;
+            }
+        }
     }
 }

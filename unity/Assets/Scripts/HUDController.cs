@@ -2,14 +2,15 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// uGUI HUD: HP and hunger bars, level + XP bar, resource counters
-/// (wood, berry, fiber, meat, fish), the 18-piece build menu with
-/// level locks, action buttons (axe, eat berry/meat/fish, Use for the
-/// boat, Fish), the Development plan panel, the inventory panel with
-/// workbench crafting, the pause panel and the fishing bite prompt.
-/// All widgets are created by Assets/Editor/SceneBuilder.cs and wired
-/// into the public fields below. Texts re-localize at runtime through
-/// Localization.
+/// Modern mobile HUD (Genshin-style layout, see UiFactory for styling):
+/// level badge + slim HP/hunger/XP bars top-left, resource pill chips
+/// top-right, joystick bottom-left, circular action cluster bottom-right
+/// (big axe button, Use/Fish/Build around it, eat buttons above), the
+/// 18-piece build menu as a bottom sheet of cards, Development plan and
+/// inventory sheets, pause panel and the fishing bite prompt. Widgets
+/// are created by Assets/Editor/SceneBuilder.cs and wired into the
+/// public fields below; texts re-localize at runtime through
+/// Localization. Bars ease smoothly and pulse when low.
 /// </summary>
 public class HUDController : MonoBehaviour
 {
@@ -46,9 +47,36 @@ public class HUDController : MonoBehaviour
     [Header("Build buttons (18, created by SceneBuilder)")]
     public Button[] BuildButtons;
     public Text[] BuildButtonLabels;
+    public Text BuildTitleText;
+    public Text BuildCloseText;
+
+    [Header("Action button labels (re-localized at runtime)")]
+    public Text AxeLabel;
+    public Text BerryButtonLabel;
+    public Text MeatButtonLabel;
+    public Text FishButtonLabel;
+    public Text UseLabel;
+    public Text FishActionLabel;
+    public Text BuildLabel;
+    public Text PlanButtonLabel;
+    public Text InventoryButtonLabel;
+    public Text PlanCloseText;
+    public Text InventoryCloseText;
+    public Text CraftBoatLabel;
+    public Text CraftRodLabel;
+    public Text CraftGoldenLabel;
+    public Text PauseTitleText;
+    public Text ResumeLabel;
+    public Text SaveLabel;
 
     private PlayerController _player;
     private ProgressionSystem _progression;
+
+    // Displayed bar fractions, eased toward the real values each frame
+    // so HP/hunger/XP drain smoothly instead of stepping.
+    private float _hpShown = 1f;
+    private float _hungerShown = 1f;
+    private float _xpShown;
 
     private void Start()
     {
@@ -80,9 +108,38 @@ public class HUDController : MonoBehaviour
 
     private void Update()
     {
+        float ease = 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime);
+        if (XpFill != null)
+        {
+            float target = _progression != null ? _progression.LevelProgress() : 0f;
+            _xpShown = Mathf.Lerp(_xpShown, target, ease);
+            XpFill.fillAmount = _xpShown;
+        }
+        if (BitePrompt != null && BitePrompt.activeSelf)
+        {
+            float pulse = 1f + 0.07f * Mathf.Sin(Time.unscaledTime * 10f);
+            BitePrompt.transform.localScale = Vector3.one * pulse;
+        }
         if (_player == null) return;
-        if (HpFill != null) HpFill.fillAmount = (float)_player.Hp / _player.MaxHp;
-        if (HungerFill != null) HungerFill.fillAmount = _player.Hunger / 100f;
+        float hpFrac = _player.MaxHp > 0 ? (float)_player.Hp / _player.MaxHp : 0f;
+        float hungerFrac = Mathf.Clamp01(_player.Hunger / 100f);
+        _hpShown = Mathf.Lerp(_hpShown, hpFrac, ease);
+        _hungerShown = Mathf.Lerp(_hungerShown, hungerFrac, ease);
+        if (HpFill != null)
+        {
+            HpFill.fillAmount = _hpShown;
+            // Low HP: pulse toward white so it catches the eye.
+            HpFill.color = hpFrac < 0.3f
+                ? Color.Lerp(UiFactory.HpRed, Color.white, 0.35f + 0.35f * Mathf.Sin(Time.unscaledTime * 6f))
+                : UiFactory.HpRed;
+        }
+        if (HungerFill != null)
+        {
+            HungerFill.fillAmount = _hungerShown;
+            HungerFill.color = hungerFrac < 0.25f
+                ? Color.Lerp(UiFactory.HungerOrange, UiFactory.HpRed, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f))
+                : UiFactory.HungerOrange;
+        }
         if (HpText != null) HpText.text = _player.Hp + " / " + _player.MaxHp;
         if (HungerText != null) HungerText.text = Mathf.CeilToInt(_player.Hunger).ToString();
         if (SiegeText != null && GameManager.Instance != null && GameManager.Instance.Siege != null)
@@ -110,7 +167,7 @@ public class HUDController : MonoBehaviour
         if (_progression == null) return;
         if (LevelText != null)
             LevelText.text = Localization.Get("level") + " " + _progression.Level + "  •  " + _progression.TotalXp + " " + Localization.Get("xp");
-        if (XpFill != null) XpFill.fillAmount = _progression.LevelProgress();
+        // XpFill is eased toward LevelProgress() in Update.
         RefreshBuildButtons();
         RefreshPlanText();
         RefreshInventoryText();
@@ -123,6 +180,25 @@ public class HUDController : MonoBehaviour
         if (FiberCaption != null) FiberCaption.text = Localization.Get("fiber");
         if (MeatCaption != null) MeatCaption.text = Localization.Get("meat_cooked");
         if (FishCaption != null) FishCaption.text = Localization.Get("fish_cooked");
+        if (AxeLabel != null) AxeLabel.text = Localization.Get("axe");
+        if (BerryButtonLabel != null) BerryButtonLabel.text = Localization.Get("berry");
+        if (MeatButtonLabel != null) MeatButtonLabel.text = Localization.Get("meat_cooked");
+        if (FishButtonLabel != null) FishButtonLabel.text = Localization.Get("fish_cooked");
+        if (UseLabel != null) UseLabel.text = Localization.Get("use");
+        if (FishActionLabel != null) FishActionLabel.text = Localization.Get("fish_action");
+        if (BuildLabel != null) BuildLabel.text = Localization.Get("build");
+        if (BuildTitleText != null) BuildTitleText.text = Localization.Get("build");
+        if (PlanButtonLabel != null) PlanButtonLabel.text = Localization.Get("plan_title");
+        if (InventoryButtonLabel != null) InventoryButtonLabel.text = Localization.Get("inventory_title");
+        if (BuildCloseText != null) BuildCloseText.text = Localization.Get("close");
+        if (PlanCloseText != null) PlanCloseText.text = Localization.Get("close");
+        if (InventoryCloseText != null) InventoryCloseText.text = Localization.Get("close");
+        if (CraftBoatLabel != null) CraftBoatLabel.text = Localization.Get("craft_boat");
+        if (CraftRodLabel != null) CraftRodLabel.text = Localization.Get("craft_rod");
+        if (CraftGoldenLabel != null) CraftGoldenLabel.text = Localization.Get("craft_golden_rod");
+        if (PauseTitleText != null) PauseTitleText.text = Localization.Get("pause_title");
+        if (ResumeLabel != null) ResumeLabel.text = Localization.Get("resume");
+        if (SaveLabel != null) SaveLabel.text = Localization.Get("save_game");
         RefreshProgression();
         RefreshResources();
     }
@@ -135,18 +211,26 @@ public class HUDController : MonoBehaviour
         {
             BuildingType type = BuildingSystem.AllTypes[i];
             bool unlocked = _progression == null || _progression.IsUnlocked(type);
-            if (BuildButtons[i] != null) BuildButtons[i].interactable = unlocked;
+            if (BuildButtons[i] != null)
+            {
+                BuildButtons[i].interactable = unlocked;
+                UiTheme.SetButtonColor(BuildButtons[i],
+                    unlocked ? UiFactory.CardTeal : UiFactory.LockedGray);
+            }
             if (BuildButtonLabels != null && i < BuildButtonLabels.Length && BuildButtonLabels[i] != null)
             {
                 if (unlocked)
                 {
                     BuildingSystem.GetCost(type, out int wood, out int fiber);
-                    BuildButtonLabels[i].text = Localization.BuildingName(type) + "\n" + wood + " / " + fiber;
+                    BuildButtonLabels[i].text = Localization.BuildingName(type) + "\n"
+                        + Localization.Format("cost", wood, fiber);
+                    BuildButtonLabels[i].color = UiFactory.TextWhite;
                 }
                 else
                 {
                     BuildButtonLabels[i].text = Localization.BuildingName(type) + "\n"
                         + Localization.Format("locked_level", ProgressionSystem.RequiredLevel(type));
+                    BuildButtonLabels[i].color = UiFactory.TextDim;
                 }
             }
         }
@@ -231,19 +315,37 @@ public class HUDController : MonoBehaviour
 
     public void OnToggleBuildMenu()
     {
-        if (BuildMenuPanel != null) BuildMenuPanel.SetActive(!BuildMenuPanel.activeSelf);
+        bool show = BuildMenuPanel != null && !BuildMenuPanel.activeSelf;
+        if (BuildMenuPanel != null) BuildMenuPanel.SetActive(show);
+        if (show)
+        {
+            if (PlanPanel != null) PlanPanel.SetActive(false);
+            if (InventoryPanel != null) InventoryPanel.SetActive(false);
+        }
         RefreshBuildButtons();
     }
 
     public void OnTogglePlan()
     {
-        if (PlanPanel != null) PlanPanel.SetActive(!PlanPanel.activeSelf);
+        bool show = PlanPanel != null && !PlanPanel.activeSelf;
+        if (PlanPanel != null) PlanPanel.SetActive(show);
+        if (show)
+        {
+            if (BuildMenuPanel != null) BuildMenuPanel.SetActive(false);
+            if (InventoryPanel != null) InventoryPanel.SetActive(false);
+        }
         RefreshPlanText();
     }
 
     public void OnToggleInventory()
     {
-        if (InventoryPanel != null) InventoryPanel.SetActive(!InventoryPanel.activeSelf);
+        bool show = InventoryPanel != null && !InventoryPanel.activeSelf;
+        if (InventoryPanel != null) InventoryPanel.SetActive(show);
+        if (show)
+        {
+            if (BuildMenuPanel != null) BuildMenuPanel.SetActive(false);
+            if (PlanPanel != null) PlanPanel.SetActive(false);
+        }
         RefreshInventoryText();
     }
 
