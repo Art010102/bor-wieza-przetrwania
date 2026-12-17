@@ -171,7 +171,7 @@ public static class ModelSlots
         {
             _holder = new GameObject("ModelSlotHolder");
             _holder.SetActive(false);
-            Object.DontDestroyOnLoad(_holder);
+            UnityEngine.Object.DontDestroyOnLoad(_holder);
         }
         foreach (string fileName in SlotFiles)
         {
@@ -272,7 +272,7 @@ public static class ModelSlots
         if (instTask.IsFaulted || !instTask.Result)
         {
             Debug.LogWarning("ModelSlots: glTF instantiate failed for " + fileName);
-            Object.Destroy(root);
+            UnityEngine.Object.Destroy(root);
             yield break;
         }
         Loaded[fileName] = root;
@@ -282,7 +282,7 @@ public static class ModelSlots
     public static GameObject Spawn(string fileName, Transform parent)
     {
         if (!Loaded.TryGetValue(fileName, out GameObject src)) return null;
-        GameObject clone = Object.Instantiate(src, parent);
+        GameObject clone = UnityEngine.Object.Instantiate(src, parent);
         clone.SetActive(true);
         NormalizeInstance(clone, fileName);
         return clone;
@@ -382,7 +382,7 @@ public static class ModelSlots
         if (!Loaded.TryGetValue(fileName, out GameObject src)) return null;
         if (src.transform.childCount == 0) return Spawn(fileName, parent);
         Transform child = src.transform.GetChild(Mathf.Abs(childIndex) % src.transform.childCount);
-        GameObject clone = Object.Instantiate(child.gameObject, parent);
+        GameObject clone = UnityEngine.Object.Instantiate(child.gameObject, parent);
         clone.SetActive(true);
         NormalizeInstance(clone, fileName);
         return clone;

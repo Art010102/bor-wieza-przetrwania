@@ -149,7 +149,7 @@ public class MenuController : MonoBehaviour
 
     private void OnCameraDistanceChanged(float value)
     {
-        CameraFollow cam = FindFirstObjectByType<CameraFollow>();
+        CameraFollow cam = FindAnyObjectByType<CameraFollow>();
         if (cam != null) cam.Distance = value;
     }
 

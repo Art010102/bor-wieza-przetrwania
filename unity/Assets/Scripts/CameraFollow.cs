@@ -24,7 +24,7 @@ public class CameraFollow : MonoBehaviour
     {
         if (Target == null)
         {
-            PlayerController p = FindFirstObjectByType<PlayerController>();
+            PlayerController p = FindAnyObjectByType<PlayerController>();
             if (p != null) Target = p.transform;
         }
         if (Target != null)

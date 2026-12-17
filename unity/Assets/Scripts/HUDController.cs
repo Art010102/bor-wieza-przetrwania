@@ -52,8 +52,8 @@ public class HUDController : MonoBehaviour
 
     private void Start()
     {
-        _player = GameManager.Instance != null ? GameManager.Instance.Player : FindFirstObjectByType<PlayerController>();
-        _progression = GameManager.Instance != null ? GameManager.Instance.Progression : FindFirstObjectByType<ProgressionSystem>();
+        _player = GameManager.Instance != null ? GameManager.Instance.Player : FindAnyObjectByType<PlayerController>();
+        _progression = GameManager.Instance != null ? GameManager.Instance.Progression : FindAnyObjectByType<ProgressionSystem>();
         if (GameManager.Instance != null)
             GameManager.Instance.OnResourcesChanged += RefreshResources;
         if (_progression != null)

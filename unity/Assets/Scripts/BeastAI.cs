@@ -115,7 +115,7 @@ public class BeastAI : MonoBehaviour
 
     private void Start()
     {
-        _player = GameManager.Instance != null ? GameManager.Instance.Player : FindFirstObjectByType<PlayerController>();
+        _player = GameManager.Instance != null ? GameManager.Instance.Player : FindAnyObjectByType<PlayerController>();
         PickWanderPoint();
     }
 

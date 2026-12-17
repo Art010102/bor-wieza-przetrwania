@@ -53,16 +53,16 @@ public class GameManager : MonoBehaviour
 
     private IEnumerator Start()
     {
-        if (Player == null) Player = FindFirstObjectByType<PlayerController>();
-        if (Island == null) Island = FindFirstObjectByType<IslandGenerator>();
-        if (Buildings == null) Buildings = FindFirstObjectByType<BuildingSystem>();
-        if (Siege == null) Siege = FindFirstObjectByType<SiegeManager>();
-        if (Hud == null) Hud = FindFirstObjectByType<HUDController>();
-        if (Progression == null) Progression = FindFirstObjectByType<ProgressionSystem>();
-        if (Neighbors == null) Neighbors = FindFirstObjectByType<NeighborIslands>();
-        if (Boat == null) Boat = FindFirstObjectByType<BoatSystem>();
-        if (Fishing == null) Fishing = FindFirstObjectByType<FishingSystem>();
-        if (Auth == null) Auth = FindFirstObjectByType<GoogleAuth>();
+        if (Player == null) Player = FindAnyObjectByType<PlayerController>();
+        if (Island == null) Island = FindAnyObjectByType<IslandGenerator>();
+        if (Buildings == null) Buildings = FindAnyObjectByType<BuildingSystem>();
+        if (Siege == null) Siege = FindAnyObjectByType<SiegeManager>();
+        if (Hud == null) Hud = FindAnyObjectByType<HUDController>();
+        if (Progression == null) Progression = FindAnyObjectByType<ProgressionSystem>();
+        if (Neighbors == null) Neighbors = FindAnyObjectByType<NeighborIslands>();
+        if (Boat == null) Boat = FindAnyObjectByType<BoatSystem>();
+        if (Fishing == null) Fishing = FindAnyObjectByType<FishingSystem>();
+        if (Auth == null) Auth = FindAnyObjectByType<GoogleAuth>();
 
         // Real GLB models first: the island and the hero use them when present.
         yield return ModelSlots.PreloadAll();
