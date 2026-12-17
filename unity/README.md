@@ -10,20 +10,25 @@ sieges, craft a boat, fish, and sail to three neighbour islands.
 - Default language: Polish; 7 languages in total (Polski, English,
   Español, Deutsch, Français, 中文, हिन्दी), switchable in Settings
 - The world is generated at runtime from code and the scene itself is
-  built by an editor script. The 9 real CC BY models are binary files,
-  so they are not in git: they live in this repository's GitHub Release
-  **models-v1** and one script installs them (see below). They replace
-  their procedural counterparts at load; see `Assets/Models/README.md`.
+  built by an editor script. The 9 real CC BY models and the 14
+  synthesized sound effects are binary files, so they are not in git:
+  the models live in this repository's GitHub Release **models-v1**,
+  the sounds in Release **audio-v1**, and one script installs both
+  (see below). The models replace their procedural counterparts at
+  load; see `Assets/Models/README.md`.
 
 ## Open the project
 
-1. Install the models first, from this `unity/` folder. Windows:
+1. Install the models and sounds first, from this `unity/` folder. Windows:
    `powershell -ExecutionPolicy Bypass -File .\fetch-models.ps1`
    macOS / Linux: `./fetch-models.sh`
-   The script downloads the 9 archives (about 186 MB) from the GitHub
-   Release **models-v1** and puts each one into `Assets/Models/<slot>/`
-   and `Assets/StreamingAssets/Models/<slot>/`. Without this step the
-   game still runs, but with the procedural fallback models.
+   The script downloads the 9 model archives (about 186 MB) from the
+   GitHub Release **models-v1** and puts each one into
+   `Assets/Models/<slot>/` and `Assets/StreamingAssets/Models/<slot>/`,
+   then downloads the 14 sound effects from Release **audio-v1** into
+   `Assets/Resources/Audio/` (mirror in `Assets/Audio/`). Without this
+   step the game still runs, but with the procedural fallback models
+   and no sound. No manual unzipping is needed.
 2. Install Unity Hub and Unity 2022.3 LTS with the Android Build Support
    module (SDK, NDK, OpenJDK).
 3. In Unity Hub, "Add project from disk" and select this folder.
@@ -48,7 +53,8 @@ The scene is not hand-edited YAML. In the Unity Editor menu:
    bundle ID `com.bor.wiezaprzetrwania`, min API 24, ARM64.
 2. Run `fetch-models.ps1` (Windows) or `./fetch-models.sh` once, so
    the real models sit in both `Assets/Models/` and
-   `Assets/StreamingAssets/Models/` (see `Assets/Models/README.md`).
+   `Assets/StreamingAssets/Models/` (see `Assets/Models/README.md`)
+   and the 14 sounds sit in `Assets/Resources/Audio/`.
 3. File -> Build Settings -> Android -> Build (APK for testing) or
    Build App Bundle (AAB for Google Play).
 4. For a Play release, set your keystore under Player Settings ->
@@ -142,7 +148,8 @@ The scene is not hand-edited YAML. In the Unity Editor menu:
 | `Assets/Scripts/BuildingButton.cs` | Build-menu button self-wiring |
 | `Assets/Scripts/SaveSystem.cs` | JSON save in `persistentDataPath`, cloud JSON helpers |
 | `Assets/Scripts/GoogleAuth.cs` | Google sign-in + Play Games Saved Games behind `BOR_PLAYGAMES` |
-| `Assets/Scripts/ModelSlots.cs` | Real glTF folder-set / GLB loading via glTFast, procedural fallback |
+| `Assets/Scripts/ModelSlots.cs` | Real glTF folder-set / GLB loading via glTFast, scale normalization, procedural fallback |
+| `Assets/Scripts/AudioManager.cs` | Synthesized sound effects from `Resources/Audio`, volume and mute in PlayerPrefs |
 | `Assets/Editor/SceneBuilder.cs` | Menu: build Main scene (systems, HUD, menus), configure Android |
 
 ## External models
@@ -153,10 +160,13 @@ live in the GitHub Release **models-v1** of this repository, one zip
 per slot, named exactly like the slot. `fetch-models.ps1` /
 `fetch-models.sh` in this folder download all 9 and install them into
 `Assets/Models/<slot>/` plus the `Assets/StreamingAssets/Models/<slot>/`
-copies Android builds need. That script is the only step between a
-fresh clone and the real models. The loader is real (glTFast, loading
-each slot's `scene.gltf`), the slots are listed in
-`Assets/Models/README.md`, and attribution is in `CREDITS.md`.
+copies Android builds need, and also download the 14 synthesized
+sound effects from Release **audio-v1** into `Assets/Resources/Audio/`.
+That script is the only step between a fresh clone and the complete
+assets, models and sounds alike. The loader is real (glTFast, loading
+each slot's `scene.gltf`), model scale is normalized at load in
+`ModelSlots.cs`, the slots are listed in `Assets/Models/README.md`,
+and attribution is in `CREDITS.md`.
 
 ## Google Play Games (optional plugin)
 
@@ -176,8 +186,9 @@ local "cloud" file). To enable real sign-in and Saved Games:
   so the island reads clearly without a custom shader.
 - The hero GLB is swapped in as a static visual; its rig animations
   are not driven (no Animator controller ships with the project).
-- GLB building visuals keep the authored model scale; see the scale
-  note in `Assets/Models/README.md`.
+- Model scale is normalized at load to the game grid (measured
+  per slot in `ModelSlots.cs`); the hero model is rotated upright
+  there too, because its file lies along the ground.
 - The lighthouse beam cone uses the standard opaque material cache
   (no transparency), and tower projectiles target wolves only, as in
   the web version (beasts are fought with the axe and spikes).
