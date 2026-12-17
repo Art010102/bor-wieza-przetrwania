@@ -1,5 +1,8 @@
 # Model slots (CC BY external models)
 
+Project editor: Unity 6000.0.87f1 (Unity 6 LTS). Models load at
+runtime via glTFast `com.unity.cloud.gltfast` 6.21.0.
+
 The 9 model archives are binary files, so they are **not in git**.
 They live in this repository's GitHub Release **models-v1**, one zip
 per slot, named exactly like the slot. Run `fetch-models.ps1`

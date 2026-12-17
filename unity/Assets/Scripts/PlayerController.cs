@@ -54,7 +54,7 @@ public class PlayerController : MonoBehaviour
 
     private void Start()
     {
-        _island = GameManager.Instance != null ? GameManager.Instance.Island : FindObjectOfType<IslandGenerator>();
+        _island = GameManager.Instance != null ? GameManager.Instance.Island : FindFirstObjectByType<IslandGenerator>();
     }
 
     /// <summary>Borys from primitives: legs, tunic, hooded cloak cone, head, arms, axe.</summary>

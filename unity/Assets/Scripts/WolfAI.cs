@@ -82,7 +82,7 @@ public class WolfAI : MonoBehaviour
 
     private void Start()
     {
-        _player = GameManager.Instance != null ? GameManager.Instance.Player : FindObjectOfType<PlayerController>();
+        _player = GameManager.Instance != null ? GameManager.Instance.Player : FindFirstObjectByType<PlayerController>();
         PickWanderPoint();
     }
 

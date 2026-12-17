@@ -18,7 +18,7 @@ public class BuildingButton : MonoBehaviour
 
     private void OnClick()
     {
-        HUDController hud = FindObjectOfType<HUDController>();
+        HUDController hud = FindFirstObjectByType<HUDController>();
         if (hud != null) hud.OnSelectBuilding(TypeIndex);
     }
 }

@@ -42,7 +42,7 @@ public class CatapultTower : MonoBehaviour
     {
         WolfAI best = null;
         float bestDist = Range;
-        foreach (WolfAI wolf in FindObjectsOfType<WolfAI>())
+        foreach (WolfAI wolf in FindObjectsByType<WolfAI>(FindObjectsSortMode.None))
         {
             if (!wolf.IsAlive) continue;
             if (exclude != null && exclude.Contains(wolf)) continue;
